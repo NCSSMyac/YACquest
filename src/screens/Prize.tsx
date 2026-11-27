@@ -17,6 +17,7 @@ import { cosmeticById } from '../lib/cosmetics';
 import { BadgesPanel } from '../components/cosmetics/BadgesPanel';
 import { StarterTips } from '../components/StarterTips';
 import { isNewAdventurer } from '../lib/starterTips';
+import { focusKey } from '../lib/collectionBuckets';
 import { WardrobePanel } from '../components/cosmetics/WardrobePanel';
 import { QuestCardButton } from '../components/QuestCard';
 import { takeNew } from '../components/cosmetics/seen';
@@ -97,7 +98,7 @@ export default function Prize() {
       <div id="hub-panel" role="tabpanel" aria-labelledby={`hub-tab-${tab}`}>
         {tab === 'treasure' && <Treasure />}
         {tab === 'badges' && <BadgesTab badges={badges} staffBadges={staff?.badges} />}
-        {tab === 'wardrobe' && <WardrobePanel unlocks={unlocks.data} error={unlocks.error} staff={staff} initialCat={params.get('cat')} />}
+        {tab === 'wardrobe' && <WardrobePanel unlocks={unlocks.data} error={unlocks.error} staff={staff} initialCat={params.get('cat')} focus={focusKey(params)} />}
       </div>
     </div>
   );

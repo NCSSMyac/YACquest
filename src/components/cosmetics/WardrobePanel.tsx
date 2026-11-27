@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as api from '../../api';
 import type { SeasonalHoliday } from '../../config';
 import { aboutFor, holidayState, returnsLabel, seasonalItems, shortDate, untilText, type SeasonalState } from '../../lib/seasonal';
+import { BUCKETS, BUCKET_TITLES, bucketChip, bucketCollection, bucketOf, focusUi, readUi, rowWhen, writeUi, type Bucket, type CollectionEntry, type CollectionUiState, type SeriesTiming } from '../../lib/collectionBuckets';
 import { useAuth } from '../../lib/auth';
 import { badgeById } from '../../lib/badges';
 import { COSMETICS, type CosmeticDef, type UnlockRule } from '../../lib/cosmetics';
@@ -44,11 +45,20 @@ const CAT_IDS: string[] = ['collection', 'hat', 'accessory', 'background', 'coun
 export const isWardrobeCat = (v: string | null): boolean => !!v && CAT_IDS.includes(v);
 const toCat = (v: string | null | undefined): Cat | null => (!v || !CAT_IDS.includes(v) ? null : v === 'limited' || v === 'seasonal' ? 'collection' : (v as Cat));
 const REGULAR = COSMETICS.filter((c) => c.rule.type !== 'seasonal' && c.rule.type !== 'event');
+/** Seasonal + limited items: OWNED ones also appear in their slot tab (Hats / Jewelry / Backgrounds), after the regular items. */
+const COLLECTIBLES = COSMETICS.filter((c) => c.rule.type === 'seasonal' || c.rule.type === 'event');
 
 const sameLook = (a?: Look, b?: Look) => (a?.hat ?? '') === (b?.hat ?? '') && (a?.accessory ?? '') === (b?.accessory ?? '') && (a?.background ?? '') === (b?.background ?? '');
 
 /** `staff` (0020): the caller's staff rewards — only ever non-null for admins/chairs; adds the Council + Hero sections. */
-export function WardrobePanel({ unlocks, error, staff, initialCat }: { unlocks: string[] | null; error?: string | null; staff?: StaffRewards | null; initialCat?: string | null }) {
+export function WardrobePanel({ unlocks, error, staff, initialCat, focus }: {
+  unlocks: string[] | null;
+  error?: string | null;
+  staff?: StaffRewards | null;
+  initialCat?: string | null;
+  /** Collection deep link: 'seasonal:<holiday id>' / 'event:<set id>' (?holiday= / ?set=): opens and expands it. */
+  focus?: string | null;
+}) {
   const { user, refresh } = useAuth();
   const toast = useToast();
   const [draft, setDraft] = useState<Look>(user?.look ?? {});
@@ -59,8 +69,13 @@ export function WardrobePanel({ unlocks, error, staff, initialCat }: { unlocks: 
   const fresh = useRef<Set<string> | null>(null);
   if (fresh.current === null && rewards.unseen.length) fresh.current = new Set(rewards.unseen);
   // Default stays Hats, unless there are NEW items (then the Collection).
-  const [cat, setCat] = useState<Cat>(toCat(initialCat) ?? (rewards.unseen.length ? 'collection' : 'hat'));
+  const [cat, setCat] = useState<Cat>(toCat(initialCat) ?? (focus || rewards.unseen.length ? 'collection' : 'hat'));
   const campaigns = useAsync(() => api.listRewardCampaigns().catch(() => []), []);
+  // Compact Collection: is a limited series live (scoreboard window) or teased (≤ 14 days)? Older servers → neither.
+  const timing = useAsync<SeriesTiming>(
+    () => Promise.all([api.rewardScoreboard().catch(() => null), api.rewardTeaser().catch(() => [])]).then(([live, upcoming]) => ({ live, upcoming })),
+    [],
+  );
   const markSeen = rewards.markSeen;
   const hasUnseen = rewards.unseen.length > 0;
   // NEW items can arrive a moment after the Wardrobe opens: jump to the Collection unless a tab was picked.
@@ -111,6 +126,9 @@ export function WardrobePanel({ unlocks, error, staff, initialCat }: { unlocks: 
   const heroItems = STAFF_COSMETICS.filter((c) => c.rule.type === 'hero');
   const groups = collectionGroups(have, campaigns.data);
   const progress = collectionProgress(groups);
+  // A NEW item's group (or the deep link) gets opened in the Collection.
+  const freshGroup = fresh.current ? groups.find((g) => g.items.some((c) => fresh.current!.has(c.id)))?.key ?? null : null;
+  const focusTarget = focus ?? freshGroup;
   const cats: { id: Cat; label: string; got: number; total: number }[] = [
     // 0034: Limited (event outfits) + Seasonal on one collectible shelf, first
     { id: 'collection' as Cat, label: '⭐ Collection', got: progress.got, total: progress.total },
@@ -161,10 +179,11 @@ export function WardrobePanel({ unlocks, error, staff, initialCat }: { unlocks: 
               <Tile selected={!draft[section.slot]} onClick={() => setDraft((d) => ({ ...d, [section.slot]: undefined }))} label="None">
                 <div style={{ width: 44, height: 44, display: 'grid', placeItems: 'center', fontSize: 26, fontWeight: 800, color: 'var(--text-soft)' }} aria-hidden>∅</div>
               </Tile>
-              {REGULAR.filter((c) => c.slot === section.slot).map((c) => {
+              {[...REGULAR.filter((c) => c.slot === section.slot), ...COLLECTIBLES.filter((c) => c.slot === section.slot && have.has(c.id))].map((c) => {
                 const locked = !have.has(c.id);
+                const collectible = c.rule.type === 'seasonal' || c.rule.type === 'event';
                 return (
-                  <Tile key={c.id} selected={draft[c.slot] === c.id} locked={locked} onClick={() => toggle(c)} label={c.name} hint={locked ? requirementText(c.rule) : undefined}>
+                  <Tile key={c.id} selected={draft[c.slot] === c.id} locked={locked} onClick={() => toggle(c)} label={c.name} hint={locked ? requirementText(c.rule) : collectible ? '★ Collection' : undefined}>
                     <span style={{ position: 'relative', display: 'inline-block', lineHeight: 0 }}>
                       <CosmeticIcon id={c.id} size={44} campus={user.campus} locked={locked} />
                       {locked && <LockGlyph />}
@@ -176,7 +195,7 @@ export function WardrobePanel({ unlocks, error, staff, initialCat }: { unlocks: 
           </Panel>
         )}
         {current === 'collection' && (
-          <CollectionSection groups={groups} progress={progress} have={have} draft={draft} campus={user.campus} fresh={fresh.current} onToggle={toggle} onAbout={setAbout}
+          <CollectionSection groups={groups} progress={progress} timing={timing.data ?? {}} focus={focusTarget} have={have} draft={draft} campus={user.campus} fresh={fresh.current} onToggle={toggle} onAbout={setAbout}
             onWearAll={(g) => setDraft((d) => ({ ...d, ...Object.fromEntries(g.items.filter((c) => have.has(c.id)).map((c) => [c.slot, c.id])) }))} />
         )}
         {staff && current === 'council' && (
@@ -216,81 +235,220 @@ function StateChip({ st, holiday }: { st: SeasonalState; holiday?: SeasonalHolid
   return <span className="chip neutral seasonal-returns">{returnsLabel(st, Date.now(), holiday)}</span>;
 }
 
-/** "Back Oct 25, 2027" (or nothing when no date is known: the chip already says "Returns next year"). */
-function seasonalBack(g: CollectionGroup): string {
-  const st = g.holiday ? holidayState(g.holiday, g.owned > 0) : null;
-  return st && st.kind === 'returns' && st.next ? `${returnsLabel(st, Date.now(), g.holiday) === 'Coming soon' ? 'Arrives' : 'Back'} ${shortDate(st.next[0])}, ${st.next[0].slice(0, 4)}` : '';
-}
+type Campus = Parameters<typeof CosmeticIcon>[0]['campus'];
 
-function CollectionSection({ groups, progress, have, draft, campus, fresh, onToggle, onAbout, onWearAll }: {
-  groups: CollectionGroup[];
-  progress: { got: number; total: number };
+interface ShelfProps {
   have: Set<string>;
   draft: Look;
-  campus: Parameters<typeof CosmeticIcon>[0]['campus'];
+  campus: Campus;
   fresh: Set<string> | null;
   onToggle: (c: Pick<CosmeticDef, 'id' | 'slot'>) => void;
   onAbout: (h: SeasonalHoliday) => void;
   onWearAll: (g: CollectionGroup) => void;
+}
+
+/**
+ * Compact Collection: "Open now" (full cards) and "Opening soon" (rows) first, expanded; "Coming later this year"
+ * and "Past · returns next year" collapsed into one header row each (count + thumbnails). Inside a section each
+ * holiday is one row; tapping it expands its items + About (one at a time). Open/closed state is remembered for
+ * the browser session. Owned items are also in the Hats / Jewelry / Backgrounds tabs, so equipping never needs
+ * this list.
+ */
+function CollectionSection({ groups, progress, timing, focus, ...shelf }: ShelfProps & {
+  groups: CollectionGroup[];
+  progress: { got: number; total: number };
+  timing: SeriesTiming;
+  /** Deep link (?holiday= / ?set=) or the group of a NEW item. */
+  focus: string | null;
 }) {
   const pct = progress.total ? Math.round((100 * progress.got) / progress.total) : 0;
+  const sections = bucketCollection(groups, timing);
+  const [ui, setUi] = useState<CollectionUiState>(() => focusUi(readUi(), sections, focus));
+  const update = (fn: (u: CollectionUiState) => CollectionUiState) =>
+    setUi((u) => {
+      const next = fn(u);
+      writeUi(next);
+      return next;
+    });
+  // Deep link / NEW item: open its section + row once, then scroll to it.
+  const focused = useRef<string | null>(null);
+  const [flash, setFlash] = useState<string | null>(null);
+  const focusBucket = focus ? bucketOf(sections, focus) : null;
+  useEffect(() => {
+    if (!focus || !focusBucket || focused.current === focus) return;
+    focused.current = focus;
+    update((u) => focusUi(u, sections, focus));
+    setFlash(focus);
+    const t = setTimeout(() => document.getElementById(`coll-${focus}`)?.scrollIntoView?.({ block: 'center', behavior: 'smooth' }), 120);
+    const t2 = setTimeout(() => setFlash(null), 2400);
+    return () => { clearTimeout(t); clearTimeout(t2); };
+  }, [focus, focusBucket]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const toggleSection = (b: Bucket) => update((u) => ({ ...u, open: { ...u.open, [b]: !u.open[b] } }));
+  const toggleRow = (key: string) => update((u) => ({ ...u, row: u.row === key ? null : key }));
+
   return (
     <div className="stack collection">
-      <Panel tone="gold" className="coll-progress">
-        <span aria-hidden="true" style={{ fontSize: 30, lineHeight: 1 }}>🏆</span>
-        <div className="coll-progress-text">
-          <p className="coll-progress-title">Collected {progress.got} / {progress.total}</p>
-          <p className="coll-progress-sub">Limited-edition event outfits and seasonal looks. Yours to keep once you have them.</p>
-          <div className="coll-meter" role="progressbar" aria-label="Collection progress" aria-valuemin={0} aria-valuemax={progress.total} aria-valuenow={progress.got}>
-            <span style={{ width: `${pct}%` }} />
-          </div>
+      <Panel tone="gold" className="coll-progress compact">
+        <span aria-hidden="true" style={{ fontSize: 22, lineHeight: 1 }}>🏆</span>
+        <p className="coll-progress-title">Collected {progress.got} / {progress.total}</p>
+        <div className="coll-meter" role="progressbar" aria-label="Collection progress" aria-valuemin={0} aria-valuemax={progress.total} aria-valuenow={progress.got}>
+          <span style={{ width: `${pct}%` }} />
         </div>
       </Panel>
-      {groups.map((g) => (
-        <Panel key={g.key} className={`coll-group ${g.kind} ${g.state}`}>
-          {g.kind === 'event' && <span className="limited-ribbon">LIMITED EDITION · {g.set?.edition}</span>}
-          <div className="coll-head">
-            <h2 className="coll-title"><span aria-hidden="true">{g.emoji} </span>{g.title}{g.season && <span className="coll-season">{g.season}</span>}</h2>
-            <span className="coll-count chip neutral" aria-label={`${g.owned} of ${g.total} collected`}>{g.owned}/{g.total}</span>
-          </div>
-          <p className="coll-when">
-            {g.kind === 'event' ? (
-              <span className={`chip ${g.state === 'owned' ? 'neutral' : 'coll-exclusive'}`}>{g.state === 'owned' ? 'Yours to keep' : '★ Event exclusive'}</span>
-            ) : (
-              g.holiday && <StateChip st={holidayState(g.holiday, g.owned > 0)} holiday={g.holiday} />
-            )}
-            <span>{g.kind === 'event' ? (g.state === 'owned' ? 'Wear it any time.' : 'Only from checking in at the event. Not available any other way.') : g.state === 'available' ? g.availability : g.state === 'owned' ? 'Wear it any time.' : seasonalBack(g)}</span>
-          </p>
-          <div role="group" aria-label={`${g.title} items`} className="coll-shelf">
-            {g.items.map((c) => {
-              const locked = !have.has(c.id);
-              const hint = locked ? (g.kind === 'event' ? 'Event exclusive' : g.state === 'available' ? 'Opening…' : g.availability) : undefined;
-              return (
-                <SeasonalTile key={c.id} selected={draft[c.slot] === c.id} locked={locked} label={c.name} hint={hint}
-                  onTap={() => (locked ? (g.holiday ? onAbout(g.holiday) : undefined) : onToggle(c))} onLongPress={() => g.holiday && onAbout(g.holiday)}
-                  lockedNote={g.holiday ? ' (opens About this item)' : ' (locked: event exclusive)'}>
-                  <span aria-hidden="true" style={{ position: 'relative', display: 'inline-block', lineHeight: 0 }}>
-                    <CosmeticIcon id={c.id} size={44} campus={campus} locked={locked} />
-                    {locked && <LockGlyph />}
-                    {!locked && fresh?.has(c.id) && <span className="new-dot tile" aria-hidden="true">NEW</span>}
+      {BUCKETS.map((b) => {
+        const list = sections[b];
+        if (!list.length) return null;
+        const open = ui.open[b];
+        const got = list.reduce((n, e) => n + e.group.owned, 0);
+        const total = list.reduce((n, e) => n + e.group.total, 0);
+        const thumbs = list.flatMap((e) => e.group.items).slice(0, 7);
+        return (
+          <section key={b} className={`coll-sec ${b}${open ? ' open' : ''}`} aria-labelledby={`coll-sec-${b}`}>
+            <h2 className="coll-sec-h">
+              <button type="button" id={`coll-sec-${b}`} className="coll-sec-head" aria-expanded={open} aria-controls={`coll-sec-body-${b}`} onClick={() => toggleSection(b)}>
+                <span className="coll-sec-title">{BUCKET_TITLES[b]}</span>
+                <span className="coll-sec-count chip neutral" aria-label={`${list.length} ${list.length === 1 ? 'set' : 'sets'}, ${got} of ${total} items collected`}>{list.length}</span>
+                {!open && (
+                  <span className="coll-sec-thumbs" aria-hidden="true">
+                    {thumbs.map((c) => <CosmeticIcon key={c.id} id={c.id} size={22} campus={shelf.campus} locked={!shelf.have.has(c.id)} />)}
                   </span>
-                </SeasonalTile>
-              );
-            })}
-          </div>
-          {g.kind === 'event' && <p className="limited-about"><b>About:</b> {g.about}</p>}
-          <div className="coll-about-row">
-            {g.kind === 'event' && g.owned > 1 && <button type="button" className="btn small blue" onClick={() => onWearAll(g)}>Try on the full set</button>}
-            {g.holiday && (
-              <button type="button" className="btn small ghost seasonal-about-btn" onClick={() => onAbout(g.holiday!)} data-holiday={g.holiday.id}>
-                <span aria-hidden="true">ⓘ </span>About this item<span className="sr-only">: {g.holiday.name}</span>
+                )}
+                <span className="coll-chev" aria-hidden="true">{open ? '▾' : '▸'}</span>
               </button>
+            </h2>
+            {open && (
+              <div id={`coll-sec-body-${b}`} className={b === 'now' ? 'stack coll-now' : 'coll-rows'}>
+                {b === 'now'
+                  ? (
+                    <>
+                      {list.filter((e) => e.group.kind === 'event').map((e) => <OpenCard key={e.group.key} entry={e} flash={flash === e.group.key} {...shelf} />)}
+                      {list.some((e) => e.group.kind !== 'event') && (
+                        <div className="coll-rows coll-open-list">
+                          {list.filter((e) => e.group.kind !== 'event').map((e) => <OpenCard key={e.group.key} entry={e} flash={flash === e.group.key} flat {...shelf} />)}
+                        </div>
+                      )}
+                    </>
+                  )
+                  : (
+                    <ul className="coll-row-list">
+                      {list.map((e) => (
+                        <HolidayRow key={e.group.key} entry={e} expanded={ui.row === e.group.key} flash={flash === e.group.key} onExpand={() => toggleRow(e.group.key)} {...shelf} />
+                      ))}
+                    </ul>
+                  )}
+              </div>
             )}
-          </div>
-        </Panel>
-      ))}
-      <p className="muted seasonal-tip">Tip: press and hold a seasonal item to read what it honors.</p>
+          </section>
+        );
+      })}
+      <p className="muted seasonal-tip">Limited outfits and seasonal looks are yours to keep. Items you own are also under Hats, Jewelry and Backgrounds. Tip: press and hold an item to read what it honors.</p>
     </div>
+  );
+}
+
+/** The wooden shelf of tiles: owned → tap to try on; locked → About (seasonal). */
+function Shelf({ g, have, draft, campus, fresh, onToggle, onAbout, compact }: ShelfProps & { g: CollectionGroup; compact?: boolean }) {
+  const st = g.holiday ? holidayState(g.holiday, g.owned > 0) : null;
+  return (
+    <div role="group" aria-label={`${g.title} items`} className={`coll-shelf${compact ? ' compact' : ''}`}>
+      {g.items.map((c) => {
+        const locked = !have.has(c.id);
+        const hint = locked ? (g.kind === 'event' ? 'Event exclusive' : st?.kind === 'available' ? 'Opening…' : 'Locked') : undefined;
+        return (
+          <SeasonalTile key={c.id} selected={draft[c.slot] === c.id} locked={locked} label={c.name} hint={hint}
+            onTap={() => (locked ? (g.holiday ? onAbout(g.holiday) : undefined) : onToggle(c))} onLongPress={() => g.holiday && onAbout(g.holiday)}
+            lockedNote={g.holiday ? ' (opens About this item)' : ' (locked: event exclusive)'}>
+            <span aria-hidden="true" style={{ position: 'relative', display: 'inline-block', lineHeight: 0 }}>
+              <CosmeticIcon id={c.id} size={compact ? 36 : 44} campus={campus} locked={locked} />
+              {locked && <LockGlyph />}
+              {!locked && fresh?.has(c.id) && <span className="new-dot tile" aria-hidden="true">NEW</span>}
+            </span>
+          </SeasonalTile>
+        );
+      })}
+    </div>
+  );
+}
+
+function AboutButton({ h, onAbout }: { h: SeasonalHoliday; onAbout: (h: SeasonalHoliday) => void }) {
+  return (
+    <button type="button" className="btn small ghost seasonal-about-btn" onClick={() => onAbout(h)} data-holiday={h.id}>
+      <span aria-hidden="true">ⓘ </span>About<span className="sr-only"> this item: {h.name}</span>
+    </button>
+  );
+}
+
+/** "Open now": one compact card per holiday / live campaign, items ready to try on. ⓘ = About. */
+function OpenCard({ entry, flash, flat, ...shelf }: ShelfProps & { entry: CollectionEntry; flash: boolean; flat?: boolean }) {
+  const { group: g, info } = entry;
+  const chip = bucketChip(info);
+  const [aboutOpen, setAboutOpen] = useState(false);
+  const aboutId = `coll-about-${g.key.replace(/[^a-z0-9_-]/gi, '-')}`;
+  return (
+    <div className={`${flat ? 'coll-open-item' : 'panel coll-group'} coll-card ${g.kind}${flash ? ' coll-flash' : ''}`} id={`coll-${g.key}`}>
+      {g.kind === 'event' && <span className="limited-ribbon">LIMITED EDITION · {g.set?.edition}</span>}
+      <div className="coll-head">
+        <h3 className="coll-title">
+          <span aria-hidden="true">{g.emoji} </span>{g.kind === 'event' ? g.set?.name ?? g.title : g.title}
+          <span className="coll-mini-count" aria-label={`, ${g.owned} of ${g.total} collected`}> {g.owned}/{g.total}</span>
+        </h3>
+        {chip && <span className={`chip coll-close ${info.days <= 3 ? 'seasonal-chip urgent' : 'seasonal-chip'}`} title={g.kind === 'seasonal' ? rowWhen(info) : undefined}>{chip}</span>}
+        {g.holiday ? (
+          <button type="button" className="coll-info seasonal-about-btn" onClick={() => shelf.onAbout(g.holiday!)} data-holiday={g.holiday.id}>
+            <span aria-hidden="true">ⓘ</span><span className="sr-only">About this item: {g.holiday.name}</span>
+          </button>
+        ) : (
+          <button type="button" className="coll-info" aria-expanded={aboutOpen} aria-controls={aboutId} onClick={() => setAboutOpen((v) => !v)}>
+            <span aria-hidden="true">ⓘ</span><span className="sr-only">About {g.title}</span>
+          </button>
+        )}
+      </div>
+      <Shelf g={g} compact {...shelf} />
+      {g.kind === 'event' && g.owned > 1 && (
+        <div className="coll-about-row">
+          <button type="button" className="btn small blue" onClick={() => shelf.onWearAll(g)}>Try on the full set</button>
+        </div>
+      )}
+      {g.kind === 'event' && aboutOpen && <p className="limited-about" id={aboutId}><b>About:</b> {g.about}</p>}
+    </div>
+  );
+}
+
+/** One compact row (emoji, name, dates / "Returns October", owned "2/3"); tap → its items + About. */
+function HolidayRow({ entry, expanded, flash, onExpand, ...shelf }: ShelfProps & { entry: CollectionEntry; expanded: boolean; flash: boolean; onExpand: () => void }) {
+  const { group: g, info } = entry;
+  const chip = bucketChip(info);
+  const when = rowWhen(info, g.kind);
+  const bodyId = `coll-body-${g.key.replace(/[^a-z0-9_-]/gi, '-')}`;
+  return (
+    <li className={`coll-row ${info.bucket}${expanded ? ' expanded' : ''}${flash ? ' coll-flash' : ''}`} id={`coll-${g.key}`}>
+      <button type="button" className="coll-row-head" aria-expanded={expanded} aria-controls={bodyId} onClick={onExpand}>
+        <span className="coll-row-emoji" aria-hidden="true">{g.emoji}</span>
+        <span className="coll-row-text">
+          <span className="coll-row-name">{g.kind === 'event' ? `${g.set?.edition ?? g.title}` : g.title}</span>
+          <span className="coll-row-when">{info.bucket === 'soon' && chip ? <span className="chip seasonal-chip">{chip}</span> : null}<span>{when}</span></span>
+        </span>
+        {info.bucket === 'soon' && (
+          <span className="coll-row-thumbs" aria-hidden="true">
+            {g.items.slice(0, 3).map((c) => <CosmeticIcon key={c.id} id={c.id} size={24} campus={shelf.campus} locked={!shelf.have.has(c.id)} />)}
+          </span>
+        )}
+        <span className={`coll-row-owned${g.owned ? ' some' : ''}`} aria-label={`${g.owned} of ${g.total} collected`}>{g.owned}/{g.total}</span>
+        <span className="coll-chev" aria-hidden="true">{expanded ? '▾' : '▸'}</span>
+      </button>
+      {expanded && (
+        <div className="coll-row-body" id={bodyId}>
+          {g.kind === 'event' && <p className="coll-row-sub"><b>{g.title}</b></p>}
+          <Shelf g={g} compact {...shelf} />
+          <p className="coll-row-about">{g.about}</p>
+          <div className="coll-about-row">
+            {g.kind === 'event' && g.owned > 1 && <button type="button" className="btn small blue" onClick={() => shelf.onWearAll(g)}>Try on the full set</button>}
+            {g.holiday && <AboutButton h={g.holiday} onAbout={shelf.onAbout} />}
+          </div>
+        </div>
+      )}
+    </li>
   );
 }
 

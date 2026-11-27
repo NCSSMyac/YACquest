@@ -24,6 +24,9 @@ import { fmtEventTime, reminderTitle } from '../lib/todayEvent';
 import { announcementError, claimContactError, cleanSurveyUrl, isEmail, surveyUrlError } from '../lib/validate';
 import { followupDue, checkInClosesAt, emailEventTime, emailEventWhen, missedBody, missedEmailText, missedTitle, nextEventFor, thanksBody, thanksTitle } from '../lib/followups';
 import type {
+  PreapprovedAddResult,
+  PreapprovedAdmin,
+  PreapprovedStatus,
   AnnouncementAudience,
   AnnouncementEmailCap,
   AnnouncementSendResult,
@@ -110,6 +113,7 @@ import type {
 } from '../types';
 import { DEFAULT_CAMPAIGN, DEFAULT_REWARD_ITEM, DEFAULT_REWARD_MESSAGE, OUTFIT_SETS, campaignInputError, campaignSlug, genSecretWord, passValidUntil, rewardInputError } from '../lib/rewardEvents';
 import { isVerified } from '../lib/quickstart';
+import { PREAPPROVED_MAX, normEmail } from '../lib/preapproved';
 import { ANNOUNCE_DEFAULTS, ANNOUNCE_LIMITS, capReachedMessage, countsTowardCap, weekEndNewYork } from '../lib/announceSafeguards';
 import { questOpen, seriesWindowOpen } from '../lib/promo';
 import { PROMO, VERIFY } from '../config';
@@ -218,6 +222,8 @@ interface Db {
   verifyTokens?: { token: string; userId: string; email: string; reason: 'signup' | 'resend'; createdAt: string; expiresAt: string; usedAt?: string }[];
   /** 0034: reusable limited reward campaigns (the real one is reward_campaigns). */
   campaigns?: RewardCampaign[];
+  /** 0040: pre-approved admin emails (the real one is admin_preapproved). Entries are kept once used. */
+  preapproved?: { email: string; addedBy?: string; addedAt: string; usedAt?: string; usedBy?: string }[];
   seq: number;
 }
 
@@ -1863,6 +1869,85 @@ export async function setRole(userId: string, role: 'participant' | 'admin' | 'c
   refreshPrizeRace();
   save();
   emitChange();
+}
+
+// ───────────── 0040 pre-approved admins (YACquest Chairs only) ─────────────
+
+/**
+ * SERVER RULE (preapproved_promote, 0040): a verified PARTICIPANT whose email is on the list (unused) becomes an
+ * admin: set_role's notice, one 'role_changed' log row (actor System, reason 'pre-approved'), entry marked used.
+ * Never demotes, never touches chairs/admins.
+ */
+function promotePreapproved(u: User): boolean {
+  const d = load();
+  if (u.role !== 'participant' || !isVerified(u)) return false;
+  const row = (d.preapproved ?? []).find((p) => p.email === u.email.trim().toLowerCase() && !p.usedAt);
+  if (!row) return false;
+  u.role = 'admin';
+  row.usedAt = now();
+  row.usedBy = u.id;
+  logAction('role_changed', u, { from: 'participant', to: 'admin', reason: 'pre-approved' }, null);
+  notify(u.id, 'announcement', 'You’re now a YACquest admin', 'You can review submissions, award points and run events. Thanks for helping!');
+  refreshPrizeRace();
+  return true;
+}
+
+const accountFor = (d: Db, email: string) => d.users.filter((u) => u.email.trim().toLowerCase() === email).sort((a, b) => Number(b.role !== 'participant') - Number(a.role !== 'participant'))[0];
+
+/** SERVER RULE (list_preapproved_admins, 0040): chair only. */
+export async function listPreapprovedAdmins(): Promise<PreapprovedAdmin[]> {
+  await delay(80);
+  requireRole('chair');
+  const d = load();
+  return [...(d.preapproved ?? [])]
+    .sort((a, b) => Number(!b.usedAt) - Number(!a.usedAt) || b.addedAt.localeCompare(a.addedAt) || a.email.localeCompare(b.email))
+    .map((p) => {
+      const u = (p.usedBy && d.users.find((x) => x.id === p.usedBy)) || accountFor(d, p.email);
+      const status: PreapprovedStatus = !u ? (p.usedAt ? 'removed' : 'waiting') : u.role !== 'participant' ? 'admin' : p.usedAt ? 'removed' : !isVerified(u) ? 'needs_confirm' : 'signed_up';
+      return {
+        email: p.email, addedAt: p.addedAt, addedByName: d.users.find((x) => x.id === p.addedBy)?.displayName, status,
+        ...(u ? { userId: u.id, displayName: u.displayName, handle: u.handle } : {}), ...(p.usedAt ? { usedAt: p.usedAt } : {}),
+      };
+    });
+}
+
+/** SERVER RULE (add_preapproved_admins, 0040): chair only; trim + lower-case; skip invalid / duplicate / listed / staff; promote verified participants now. */
+export async function addPreapprovedAdmins(emails: string[]): Promise<PreapprovedAddResult> {
+  await delay();
+  const caller = requireRole('chair');
+  if (!emails.some((e) => e.trim())) return fail('invalid', 'Paste at least one email.');
+  if (emails.length > PREAPPROVED_MAX) return fail('invalid', `At most ${PREAPPROVED_MAX} emails at a time.`);
+  const d = load();
+  d.preapproved ??= [];
+  const out: PreapprovedAddResult = { added: [], skipped: [] };
+  const seen = new Set<string>();
+  for (const raw of emails) {
+    if (!raw.trim()) continue;
+    const e = normEmail(raw);
+    if (!e) { out.skipped.push({ email: raw.trim().slice(0, 254), reason: 'invalid' }); continue; }
+    if (seen.has(e)) { out.skipped.push({ email: e, reason: 'duplicate' }); continue; }
+    seen.add(e);
+    if (d.preapproved.some((p) => p.email === e)) { out.skipped.push({ email: e, reason: 'already_listed' }); continue; }
+    const u = accountFor(d, e);
+    if (u && u.role !== 'participant') { out.skipped.push({ email: e, reason: 'already_admin' }); continue; }
+    d.preapproved.push({ email: e, addedBy: caller.id, addedAt: now() });
+    out.added.push({ email: e, promoted: !!u && promotePreapproved(u) });
+  }
+  if (out.added.length) logAction('preapproved_admins_added', undefined, { count: out.added.length, promoted: out.added.filter((a) => a.promoted).length }, caller);
+  save();
+  return out;
+}
+
+/** SERVER RULE (remove_preapproved_admin, 0040): chair only; never demotes anyone. */
+export async function removePreapprovedAdmin(email: string): Promise<void> {
+  await delay();
+  const caller = requireRole('chair');
+  const d = load();
+  const e = email.trim().toLowerCase();
+  const before = (d.preapproved ?? []).length;
+  d.preapproved = (d.preapproved ?? []).filter((p) => p.email !== e);
+  if (d.preapproved.length < before) logAction('preapproved_admin_removed', undefined, {}, caller);
+  save();
 }
 
 /** SERVER RULE (step_down_chair, 0011): the caller (a chair) becomes an admin; refused for the last chair. */
@@ -4399,6 +4484,8 @@ export async function verifyEmail(token: string): Promise<{ status: 'verified' |
   }
   u.emailVerified = true;
   u.emailVerifiedAt = now();
+  // SERVER RULE (0040 trigger on profiles.email_verified_at): a pre-approved participant becomes an admin
+  promotePreapproved(u);
   notify(u.id, 'announcement', 'Email confirmed ✓', 'Your points are locked in and you’re eligible for a prize spot. Thanks!');
   refreshPrizeRace();
   save();

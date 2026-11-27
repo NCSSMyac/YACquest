@@ -8,6 +8,8 @@ import { useAuth } from '../../lib/auth';
 import { errorMessage, useAsync } from '../../lib/useAsync';
 import { MAX_CHAIRS } from '../../config';
 import { Avatar } from '../../components/Avatar';
+import { parseEmailList, preapprovedStatus, summarizeAdd, PREAPPROVED_MAX, type AddSummary } from '../../lib/preapproved';
+import type { PreapprovedAdmin } from '../../types';
 
 type Pick = { id: string; displayName: string; handle: string };
 
@@ -134,6 +136,8 @@ export default function Team() {
         {chairsFull && <p className="muted" style={{ fontSize: 13, marginBottom: 0 }}>{fullHint}</p>}
       </Card>
 
+      <PreapprovedCard onPromoted={() => void team.reload()} />
+
       <Accordion glyph="crown" title="My YACquest Chair seat" summary="Step down, or hand your seat to someone">
         <div className="dash-sub" style={{ marginTop: 0 }}>Step down as YACquest Chair</div>
         <p className="muted">You become an admin. Another YACquest Chair can then remove you from the team.{chairs <= 1 && ' You’re the only YACquest Chair, so make someone else a YACquest Chair first.'}</p>
@@ -203,5 +207,106 @@ export default function Team() {
         </div>
       </Modal>
     </div>
+  );
+}
+
+/**
+ * 0040 "Pre-approved admins" (this whole page is YACquest Chair only, so admins never see it): paste emails, they
+ * become admins automatically when they sign up and confirm their email.
+ */
+function PreapprovedCard({ onPromoted }: { onPromoted: () => void }) {
+  const toast = useToast();
+  const list = useAsync(() => api.listPreapprovedAdmins(), [], { live: true });
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [summary, setSummary] = useState<AddSummary | null>(null);
+  const [removing, setRemoving] = useState<PreapprovedAdmin | null>(null);
+  const parsed = parseEmailList(text);
+  const tooMany = parsed.emails.length > PREAPPROVED_MAX;
+
+  async function add() {
+    setBusy(true);
+    setErr(null);
+    setSummary(null);
+    try {
+      const r = parsed.emails.length ? await api.addPreapprovedAdmins(parsed.emails) : { added: [], skipped: [] };
+      const sum = summarizeAdd(r, parsed.invalid, parsed.duplicates);
+      setSummary(sum);
+      if (sum.added) setText('');
+      if (sum.promoted) onPromoted();
+      void list.reload();
+    } catch (e) {
+      setErr(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function remove(a: PreapprovedAdmin) {
+    setBusy(true);
+    setErr(null);
+    try {
+      await api.removePreapprovedAdmin(a.email);
+      toast('Removed from the list.', 'success');
+      setRemoving(null);
+      void list.reload();
+    } catch (e) {
+      setErr(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const rows = list.data ?? [];
+  return (
+    <Card glyph="mail" title="Pre-approved admins" className="preapproved" action={list.data ? <span className="chip neutral">{rows.length}</span> : undefined}>
+      <p className="muted preapproved-help">They become admins automatically as soon as they sign up and confirm their email.</p>
+      <label className="field">
+        <span>Emails (one per line or comma-separated)</span>
+        <textarea className="input" rows={3} value={text} onChange={(e) => { setText(e.target.value); setSummary(null); }} placeholder={'name@ncssm.edu\nfriend@example.edu'} autoCapitalize="none" autoCorrect="off" spellCheck={false} />
+      </label>
+      <div className="btn-row preapproved-add">
+        <button type="button" className="btn green small" onClick={add} disabled={busy || !text.trim() || tooMany}>{busy && !removing ? 'Adding…' : parsed.emails.length > 1 ? `Add ${parsed.emails.length} emails` : 'Add'}</button>
+        {tooMany && <span className="muted" style={{ fontSize: 13 }}>At most {PREAPPROVED_MAX} at a time.</span>}
+      </div>
+      {summary && (
+        <div className="preapproved-result" role="status">
+          <b>{summary.line}</b>
+          {summary.alreadyAdmin.length > 0 && <span className="muted wrap-anywhere">Already admin: {summary.alreadyAdmin.join(', ')}</span>}
+          {summary.invalid.length > 0 && <span className="muted wrap-anywhere">Not an email: {summary.invalid.join(', ')}</span>}
+        </div>
+      )}
+      <ErrorText error={!removing ? err : null} />
+      {list.loading && !list.data ? <Loading lines={2} /> : list.error ? <ErrorText error={list.error} /> : rows.length === 0 ? (
+        <p className="muted" style={{ margin: '8px 0 0', fontSize: 14 }}>No pre-approved emails yet.</p>
+      ) : (
+        <ul className="list preapproved-list">
+          {rows.map((a) => {
+            const st = preapprovedStatus(a);
+            return (
+              <li key={a.email}>
+                <div className="preapproved-row">
+                  <span className="preapproved-email wrap-anywhere">{a.email}</span>
+                  <button type="button" className="btn small ghost" onClick={() => { setErr(null); setRemoving(a); }}>Remove<span className="sr-only"> {a.email}</span></button>
+                </div>
+                <span className={`chip preapproved-chip ${st.tone}`}>{st.label}</span>
+                {a.displayName && <span className="muted preapproved-who">{a.displayName}{a.handle && ` @${a.handle}`}</span>}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <Modal open={!!removing} onClose={() => setRemoving(null)} title="Remove from the list?">
+        <div className="stack">
+          <p style={{ margin: 0 }}><b className="wrap-anywhere">{removing?.email}</b> won’t become an admin automatically.{removing?.status === 'admin' && ' They stay an admin: remove their admin access under Current team if needed.'}</p>
+          <ErrorText error={err} />
+          <div className="btn-row">
+            <button className="btn ghost" onClick={() => setRemoving(null)}>Cancel</button>
+            <button className="btn red" disabled={busy} onClick={() => removing && remove(removing)}>{busy ? 'Removing…' : 'Remove'}</button>
+          </div>
+        </div>
+      </Modal>
+    </Card>
   );
 }

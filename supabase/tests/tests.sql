@@ -5666,5 +5666,160 @@ end $$;
 rollback;
 
 -- =============================================================================
+-- 0040. PRE-APPROVED ADMINS: chair-only list, normalization, promotion on verify / right away,
+--       never chairs, never unverified, notice + System log row, used_at kept.
+-- =============================================================================
+\set as_pa1 'reset role; set request.jwt.claim.role = ''authenticated''; set request.jwt.claim.sub = ''00000000-0000-0000-0000-0000000040a1''; set role authenticated;'
+begin;
+:as_super
+alter table auth.users disable trigger on_auth_user_mark_test_verified;
+update profiles set role = 'chair' where id in (t.u('chair1'), t.u('dave'));   -- dave plays a second chair (example.edu address)
+update profiles set role = 'admin' where id = t.u('admin');
+update profiles set role = 'participant' where id in (t.u('alice'), t.u('bob'), t.u('carol'));
+update profiles set email_verified_at = coalesce(email_verified_at, now()) where id in (t.u('chair1'), t.u('dave'), t.u('admin'), t.u('alice'), t.u('bob'));
+update profiles set email_verified_at = null where id = t.u('carol');
+do $$ begin perform set_config('t.act40', (select coalesce(max(id), 0) from admin_actions)::text, false); end $$;
+-- signed up (quick start, not confirmed yet) BEFORE being added
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-0000000040a1', 'Later40@Example.edu', '{"handle":"later40","display_name":"Later Forty","campus":"unc"}'),
+  ('00000000-0000-0000-0000-0000000040a2', 'conf40@example.edu', '{"handle":"conf40","display_name":"Conf Forty","campus":"duke"}');
+do $$ begin
+  perform t.ok((select role = 'participant' and email_verified_at is null from profiles where id = '00000000-0000-0000-0000-0000000040a1'), '0040 setup: quick-start account starts unverified');
+  perform t.ok((select relrowsecurity from pg_class where oid = 'public.admin_preapproved'::regclass), '0040: RLS on admin_preapproved');
+  perform t.eq((select count(*) from pg_policies where tablename = 'admin_preapproved'), 0::bigint, '0040: no policies (RPCs only)');
+end $$;
+
+-- ---- permissions ----
+:as_anon
+do $$ begin
+  perform t.denied('select * from list_preapproved_admins()', '0040: anon can''t list');
+  perform t.denied($q$select add_preapproved_admins(array['x40@example.edu'])$q$, '0040: anon can''t add');
+  perform t.denied($q$select remove_preapproved_admin('x40@example.edu')$q$, '0040: anon can''t remove');
+  perform t.denied('select count(*) from admin_preapproved', '0040: anon can''t read the table');
+end $$;
+:as_alice
+do $$ begin
+  perform t.throws('select * from list_preapproved_admins()', 'forbidden', '0040: participants can''t list');
+  perform t.throws($q$select add_preapproved_admins(array['x40@example.edu'])$q$, 'forbidden', '0040: participants can''t add');
+  perform t.throws($q$select remove_preapproved_admin('x40@example.edu')$q$, 'forbidden', '0040: participants can''t remove');
+  perform t.denied('select count(*) from admin_preapproved', '0040: participants can''t read the table');
+  perform t.denied($q$insert into admin_preapproved (email) values ('me40@example.edu')$q$, '0040: participants can''t write the table');
+  perform t.denied(format('select preapproved_promote(%L)', auth.uid()), '0040: the promotion helper isn''t callable');
+end $$;
+:as_admin
+do $$ begin
+  perform t.throws('select * from list_preapproved_admins()', 'forbidden', '0040: admins (not chairs) can''t list');
+  perform t.throws($q$select add_preapproved_admins(array['x40@example.edu'])$q$, 'forbidden', '0040: admins (not chairs) can''t add');
+end $$;
+
+-- ---- add: normalization, dedupe, skip reasons, immediate promotion ----
+:as_chair1
+do $$ declare r json; begin
+  perform t.throws('select add_preapproved_admins(array[]::text[])', 'invalid', '0040 add: empty list refused');
+  r := add_preapproved_admins(array['  New.Admin40@Example.EDU ', 'new.admin40@example.edu', 'NEW.admin40@EXAMPLE.edu', 'not-an-email', '', 'a@b',
+                                    'later40@example.edu', 'conf40@example.edu', 'BOB@example.edu', 'helper@example.edu', ' Dave@Example.edu']);
+  perform t.eq((select string_agg(x->>'email' || ':' || (x->>'promoted'), ',') from json_array_elements(r->'added') x),
+               'new.admin40@example.edu:false,later40@example.edu:false,conf40@example.edu:false,bob@example.edu:true',
+               '0040 add: trimmed + lower-cased, added in order; Bob (already verified) promoted right away');
+  perform t.eq((select string_agg(x->>'email' || ':' || (x->>'reason'), ',') from json_array_elements(r->'skipped') x),
+               'new.admin40@example.edu:duplicate,new.admin40@example.edu:duplicate,not-an-email:invalid,a@b:invalid,helper@example.edu:already_admin,dave@example.edu:already_admin',
+               '0040 add: duplicates, invalid and existing staff skipped with a reason (blank lines ignored)');
+  r := add_preapproved_admins(array['Later40@example.edu', 'bob@example.edu']);
+  perform t.ok(json_array_length(r->'added') = 0 and (select bool_and(x->>'reason' = 'already_listed') from json_array_elements(r->'skipped') x), '0040 add: already on the list (used or not) → skipped');
+end $$;
+:as_super
+do $$ declare a admin_actions; begin
+  perform t.eq((select count(*) from admin_preapproved), 4::bigint, '0040: 4 entries stored');
+  perform t.ok(not exists (select 1 from admin_preapproved where email in ('helper@example.edu', 'dave@example.edu')), '0040: staff emails never stored');
+  perform t.eq((select role from profiles where id = t.u('bob')), 'admin', '0040 immediate: verified participant becomes admin when added');
+  perform t.ok((select used_at is not null and used_by = t.u('bob') from admin_preapproved where email = 'bob@example.edu'), '0040 immediate: entry kept, marked used (used_at / used_by)');
+  perform t.eq((select count(*) from notifications where user_id = t.u('bob') and title = 'You’re now a YACquest admin' and created_at = now()
+                and body = 'You can review submissions, award points and run events. Thanks for helping!'), 1::bigint, '0040 immediate: the same notice set_role sends');
+  select * into a from admin_actions where id > current_setting('t.act40')::bigint and action = 'role_changed' and target_user_id = t.u('bob');
+  perform t.ok(a.actor_id is null and a.actor_name = 'System' and a.details->>'reason' = 'pre-approved' and a.details->>'from' = 'participant' and a.details->>'to' = 'admin',
+               '0040 immediate: logged role_changed, actor System, reason pre-approved');
+  perform t.eq((select count(*) from admin_actions where id > current_setting('t.act40')::bigint and action = 'role_changed' and target_user_id = t.u('bob')), 1::bigint, '0040: exactly one log row');
+  perform t.ok(exists (select 1 from admin_actions where id > current_setting('t.act40')::bigint and action = 'preapproved_admins_added' and (details->>'count')::int = 4 and (details->>'promoted')::int = 1),
+               '0040 add: the chair''s change is logged (counts only)');
+  perform t.ok(position('@' in (select string_agg(details::text, '') from admin_actions where id > current_setting('t.act40')::bigint)) = 0, '0040: no emails in the action log');
+end $$;
+
+-- ---- list: statuses ----
+:as_chair1
+do $$ begin
+  perform t.eq((select status from list_preapproved_admins() where email = 'new.admin40@example.edu'), 'waiting', '0040 list: no account yet → waiting');
+  perform t.eq((select status from list_preapproved_admins() where email = 'later40@example.edu'), 'needs_confirm', '0040 list: account not confirmed → needs_confirm');
+  perform t.ok((select status = 'admin' and used_at is not null and display_name = 'Bob' from list_preapproved_admins() where email = 'bob@example.edu'), '0040 list: promoted → admin + joined date');
+  perform t.eq((select added_by_name from list_preapproved_admins() where email = 'bob@example.edu'), 'Iesha', '0040 list: who added it');
+end $$;
+
+-- ---- no promotion while unverified (signing up isn't enough) ----
+:as_super
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-0000000040a3', 'new.admin40@example.edu', '{"handle":"newadmin40","display_name":"New Admin","campus":"ncsu"}');
+update auth.users set email_confirmed_at = created_at + interval '1 second' where id = '00000000-0000-0000-0000-0000000040a3';  -- quick-start auto-confirm: not a verification
+do $$ begin
+  perform t.eq((select role from profiles where id = '00000000-0000-0000-0000-0000000040a3'), 'participant', '0040: signing up (unverified) does NOT promote');
+  perform t.ok((select used_at is null from admin_preapproved where email = 'new.admin40@example.edu'), '0040: entry still unused');
+  perform t.eq((select role from profiles where id = '00000000-0000-0000-0000-0000000040a1'), 'participant', '0040: listed but unverified account stays participant');
+end $$;
+
+-- ---- promotion when they confirm: the app's link (verify_email_token) ----
+do $$ begin
+  perform set_config('t.tok40', (select substring(body_text from '#/verify\?t=([0-9a-f]+)') from email_messages where kind = 'verify_email' and email = 'later40@example.edu'), false);
+end $$;
+:as_anon
+do $$ begin
+  perform t.eq(verify_email_token(current_setting('t.tok40'))->>'status', 'verified', '0040 verify: link works as before');
+end $$;
+:as_super
+do $$ declare a admin_actions; begin
+  perform t.eq((select role from profiles where id = '00000000-0000-0000-0000-0000000040a1'), 'admin', '0040 verify: pre-approved person becomes admin on confirming');
+  perform t.ok((select used_at is not null and used_by = '00000000-0000-0000-0000-0000000040a1' from admin_preapproved where email = 'later40@example.edu'), '0040 verify: used_at / used_by set');
+  perform t.ok(exists (select 1 from notifications where user_id = '00000000-0000-0000-0000-0000000040a1' and title = 'You’re now a YACquest admin'), '0040 verify: admin notice');
+  perform t.ok(exists (select 1 from notifications where user_id = '00000000-0000-0000-0000-0000000040a1' and title = 'Email confirmed ✓'), '0040 verify: the usual "Email confirmed" notice too');
+  select * into a from admin_actions where id > current_setting('t.act40')::bigint and action = 'role_changed' and target_user_id = '00000000-0000-0000-0000-0000000040a1';
+  perform t.ok(a.actor_name = 'System' and a.details->>'reason' = 'pre-approved', '0040 verify: logged as System, pre-approved');
+end $$;
+
+-- ---- promotion through a later Supabase confirmation (auth confirm path) ----
+update auth.users set email_confirmed_at = created_at + interval '5 minutes' where id = '00000000-0000-0000-0000-0000000040a2';
+do $$ begin
+  perform t.eq((select role from profiles where id = '00000000-0000-0000-0000-0000000040a2'), 'admin', '0040 auth confirm: a later Supabase confirmation promotes too');
+  perform t.ok((select used_by = '00000000-0000-0000-0000-0000000040a2' from admin_preapproved where email = 'conf40@example.edu'), '0040 auth confirm: entry marked used');
+end $$;
+
+-- ---- not on the list → nothing; chairs and admins untouched; never demotes ----
+update profiles set email_verified_at = now() where id = t.u('carol');
+insert into admin_preapproved (email) values ('dave@example.edu'), ('helper@example.edu');   -- (the RPC refuses these; a stray row must still be harmless)
+update profiles set email_verified_at = null where id in (t.u('dave'), t.u('admin'));
+update profiles set email_verified_at = now() where id in (t.u('dave'), t.u('admin'));
+do $$ begin
+  perform t.eq((select role from profiles where id = t.u('carol')), 'participant', '0040: verifying when not on the list changes nothing');
+  perform t.eq((select role from profiles where id = t.u('dave')), 'chair', '0040: a YACquest Chair is never touched');
+  perform t.eq((select role from profiles where id = t.u('admin')), 'admin', '0040: an admin stays an admin');
+  perform t.ok((select bool_and(used_at is null) from admin_preapproved where email in ('dave@example.edu', 'helper@example.edu')), '0040: their rows stay unused');
+  perform t.eq(preapproved_promote(t.u('dave')), false, '0040: promote helper refuses chairs');
+  delete from admin_preapproved where email in ('dave@example.edu', 'helper@example.edu');
+end $$;
+
+-- ---- remove (never demotes) + a later manual change still logs the chair ----
+:as_chair1
+do $$ begin
+  perform t.ok(remove_preapproved_admin('  BOB@example.edu '), '0040 remove: normalized, removed');
+  perform t.ok(not remove_preapproved_admin('bob@example.edu'), '0040 remove: second time → false');
+  perform t.eq((select role from profiles where id = t.u('bob')), 'admin', '0040 remove: never demotes');
+  perform set_role('00000000-0000-0000-0000-0000000040a1', 'participant');
+  perform t.eq((select status from list_preapproved_admins() where email = 'later40@example.edu'), 'removed', '0040 list: promoted then removed by a chair → removed');
+end $$;
+:as_super
+do $$ begin
+  perform t.ok(exists (select 1 from admin_actions where id > current_setting('t.act40')::bigint and action = 'role_changed' and target_user_id = '00000000-0000-0000-0000-0000000040a1'
+               and actor_name = 'Iesha' and details->>'to' = 'participant' and not details ? 'reason'), '0040: set_role is still logged with the chair as actor');
+  perform t.eq((select role from profiles where id = '00000000-0000-0000-0000-0000000040a1'), 'participant', '0040: not re-promoted');
+end $$;
+rollback;
+
+-- =============================================================================
 :as_super
 select 'PASSED: ' || current_setting('t.passed') || ' assertions' as result;

@@ -14,6 +14,10 @@ import { NAME_NOT_ALLOWED, nameIsClean } from '../lib/nameFilter';
 import { getSupabase, siteUrl } from '../lib/supabase';
 import { announcementError, claimContactError, cleanSurveyUrl, isEmail, surveyUrlError } from '../lib/validate';
 import type {
+  PreapprovedAddResult,
+  PreapprovedAdmin,
+  PreapprovedSkipReason,
+  PreapprovedStatus,
   Activity,
   AdminAction,
   AppNotification,
@@ -1405,6 +1409,38 @@ export async function transferChair(userId: string): Promise<void> {
   // Our own role changed — refresh the profile so the UI drops chair-only screens.
   const s = await session();
   if (s) notifyAuth(await loadProfile(s.user));
+  emitChange();
+}
+
+// ───────────── 0040 pre-approved admins (YACquest Chairs only) ─────────────
+
+export async function listPreapprovedAdmins(): Promise<PreapprovedAdmin[]> {
+  return ((await rpc<AnyRow[]>('list_preapproved_admins')) ?? []).map((r) => ({
+    email: str(r.email),
+    addedAt: str(pick(r, 'added_at')),
+    addedByName: opt(pick(r, 'added_by_name')),
+    status: (str(r.status) || 'waiting') as PreapprovedStatus,
+    userId: opt(pick(r, 'user_id')),
+    displayName: opt(pick(r, 'display_name')),
+    handle: opt(r.handle),
+    usedAt: opt(pick(r, 'used_at')),
+  }));
+}
+
+/** Adds emails (the server trims, lower-cases, skips duplicates / staff / invalid and promotes anyone already verified). */
+export async function addPreapprovedAdmins(emails: string[]): Promise<PreapprovedAddResult> {
+  const r = ((await rpc<AnyRow>('add_preapproved_admins', { p_emails: emails })) ?? {}) as AnyRow;
+  const list = (v: unknown): AnyRow[] => (Array.isArray(v) ? (v as AnyRow[]) : []);
+  const out: PreapprovedAddResult = {
+    added: list(r.added).map((a) => ({ email: str(a.email), promoted: a.promoted === true || a.promoted === 'true' })),
+    skipped: list(r.skipped).map((a) => ({ email: str(a.email), reason: str(a.reason) as PreapprovedSkipReason })),
+  };
+  if (out.added.length) emitChange();
+  return out;
+}
+
+export async function removePreapprovedAdmin(email: string): Promise<void> {
+  await rpc('remove_preapproved_admin', { p_email: email });
   emitChange();
 }
 

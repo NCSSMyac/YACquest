@@ -135,6 +135,10 @@ export const {
   setRole,
   adminRenameUser,
   transferChair,
+  // 0040: pre-approved admins (YACquest Chairs only)
+  listPreapprovedAdmins,
+  addPreapprovedAdmins,
+  removePreapprovedAdmin,
   stepDownChair,
   listClaims,
   markFulfilled,

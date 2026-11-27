@@ -335,7 +335,7 @@ function NewOutfitLine() {
   const set = unseen.map(outfitSetOfItem).find(Boolean);
   if (!set) return null;
   return (
-    <Link to="/prize?tab=wardrobe&cat=collection" className="today-chip outfit-chip">
+    <Link to={`/prize?tab=wardrobe&cat=collection&set=${set.id}`} className="today-chip outfit-chip">
       <span aria-hidden="true">🎁</span>
       <span className="outfit-chip-text">Your <b>{set.name}</b> outfit is here — try it on!</span>
       <span className="new-dot inline" aria-hidden="true">NEW</span>

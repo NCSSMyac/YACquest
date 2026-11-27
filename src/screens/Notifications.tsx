@@ -10,6 +10,7 @@ import { groupByDay } from '../lib/listing';
 import { linkParts } from '../lib/linkify';
 import { SURVEY_POINTS } from '../lib/eventSurvey';
 import { timeAgo } from '../lib/format';
+import { holidayFromNotice } from '../lib/seasonal';
 import { useAsync } from '../lib/useAsync';
 import type { NotificationKind } from '../types';
 
@@ -37,6 +38,13 @@ const LINKS: Partial<Record<NotificationKind, { to: string; text: string }>> = {
   wrapped: { to: '/wrapped', text: 'Open my Wrapped ›' },
   seasonal: { to: '/prize?tab=wardrobe&cat=collection', text: 'See the item and what it honors ›' },
 };
+
+/** A seasonal notice opens the Collection with that holiday expanded (?holiday=<id>). */
+function linkFor(n: { kind: NotificationKind; title: string }): string {
+  const base = LINKS[n.kind]!.to;
+  const h = n.kind === 'seasonal' ? holidayFromNotice(n.title) : undefined;
+  return h ? `${base}&holiday=${h.id}` : base;
+}
 
 const NOTE_STEP = 20;
 
@@ -111,7 +119,7 @@ export default function Notifications() {
                           {!n.read && <span className="chip t1">New</span>}
                         </div>
                         <NoteText body={n.body} />
-                        {LINKS[n.kind] && <Link to={LINKS[n.kind]!.to} className="dash-link note-link">{LINKS[n.kind]!.text}</Link>}
+                        {LINKS[n.kind] && <Link to={linkFor(n)} className="dash-link note-link">{LINKS[n.kind]!.text}</Link>}
                         <div className="muted" style={{ fontSize: 13 }}>{timeAgo(n.createdAt)}</div>
                       </div>
                     </li>

@@ -67,10 +67,18 @@ export function describeAction(a: AdminAction): string {
       const to = s(d.to);
       if (to === 'chair') return `${actor} made ${target} a YACquest Chair`;
       if (from === 'chair' && to === 'admin') return a.actorName && a.actorName === a.targetName ? `${actor} stepped down from YACquest Chair to admin` : `${actor} moved ${target} from YACquest Chair to admin`;
+      if (to === 'admin' && d.reason === 'pre-approved') return `${target} became an admin (pre-approved, email confirmed)`;
       if (to === 'admin') return `${actor} made ${target} an admin`;
       if (from === 'admin' && to === 'participant') return `${actor} removed ${possessive(target)} admin access`;
       return `${actor} made ${target} ${ROLE[to] ?? to}`;
     }
+    case 'preapproved_admins_added': {
+      const n = Number(d.count) || 0;
+      const p = Number(d.promoted) || 0;
+      return `${actor} pre-approved ${n} ${n === 1 ? 'email' : 'emails'} as admins${p ? ` (${p} promoted right away)` : ''}`;
+    }
+    case 'preapproved_admin_removed':
+      return `${actor} removed an email from the pre-approved admins`;
     case 'event_created':
     case 'event_updated':
     case 'event_deleted': {

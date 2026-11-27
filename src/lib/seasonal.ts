@@ -140,6 +140,11 @@ export function seasonalOrder(owns: (h: SeasonalHoliday) => boolean, at: Date | 
   }).sort((a, b) => rank(a.st) - rank(b.st) || a.start.localeCompare(b.start) || a.end.localeCompare(b.end) || a.h.name.localeCompare(b.h.name));
 }
 
+/** 0040 compact Collection: the holiday a "New limited-time … for <holiday>" notification is about (for its link). */
+export function holidayFromNotice(title: string): SeasonalHoliday | undefined {
+  return SEASONAL.find((h) => title === seasonalNoticeTitle(h)) ?? SEASONAL.find((h) => title.includes(` for ${h.name} — `));
+}
+
 /** Toast after a claim: one line per newly unlocked holiday. */
 export function claimToasts(claimed: string[]): string[] {
   const ids = new Set(claimed);

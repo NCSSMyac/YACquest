@@ -1114,3 +1114,28 @@ export interface EmailHealth {
   budget: number;
   checkedAt: string;
 }
+
+// ───────────── 0040 Pre-approved admins (Admin → Team, YACquest Chairs only) ─────────────
+
+/** waiting = no account yet · needs_confirm = signed up, email not confirmed · signed_up = confirmed, not promoted (rare) · admin = staff now · removed = was promoted, no longer staff */
+export type PreapprovedStatus = 'waiting' | 'needs_confirm' | 'signed_up' | 'admin' | 'removed';
+
+export interface PreapprovedAdmin {
+  email: string;
+  addedAt: string;
+  addedByName?: string;
+  status: PreapprovedStatus;
+  userId?: string;
+  displayName?: string;
+  handle?: string;
+  /** When the auto-promotion happened (the entry is kept, marked used). */
+  usedAt?: string;
+}
+
+export type PreapprovedSkipReason = 'invalid' | 'duplicate' | 'already_listed' | 'already_admin';
+
+export interface PreapprovedAddResult {
+  /** promoted = already signed up and confirmed, so made an admin right away. */
+  added: { email: string; promoted: boolean }[];
+  skipped: { email: string; reason: PreapprovedSkipReason }[];
+}
