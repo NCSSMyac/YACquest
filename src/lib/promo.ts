@@ -97,6 +97,21 @@ export function scoreboardRows(sb: Pick<RewardScoreboard, 'campuses'>): ScoreRow
 /** "UNC 24 · NC State 11 · Duke 7" */
 export const scoreboardLine = (sb: Pick<RewardScoreboard, 'campuses'>) => scoreboardRows(sb).map((r) => `${r.name} ${r.count}`).join(' · ');
 
+/**
+ * Scoreboard status chip: "Starts Dec 2" before the first event begins, "Live" from the first event's start
+ * until the last event ends, then "Final". (Before this it always said "Live", even days before the series.)
+ */
+export function scoreboardPhase(startsAt: string, endsAt: string, now: number): { kind: 'before' | 'live' | 'after'; label: string } {
+  const s = new Date(startsAt).getTime();
+  const e = new Date(endsAt).getTime();
+  if (Number.isFinite(s) && now < s) {
+    const d = new Date(s).toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric' });
+    return { kind: 'before', label: `Starts ${d}` };
+  }
+  if (Number.isFinite(e) && now > e) return { kind: 'after', label: 'Final' };
+  return { kind: 'live', label: 'Live' };
+}
+
 /** Same window as reward_scoreboard(): 3 days before the first event → 1 day after the last. */
 export function seriesWindowOpen(firstStart: string, lastEnd: string, now: number): boolean {
   return now >= new Date(firstStart).getTime() - PROMO.scoreboardDaysBefore * DAY && now <= new Date(lastEnd).getTime() + PROMO.scoreboardDaysAfter * DAY;

@@ -11,7 +11,7 @@
  * the front end checks are only for friendly error messages.
  */
 import { ADMIN_NEAR_GOAL_POINTS, CAPS, CAMPUSES, CYCLE, MAX_CHAIRS, PRIZE, SEASONAL, TIER_POINTS, WRAPPED, type CampusId } from '../config';
-import { activeHolidays, openWindow, nyDate, seasonalItems, seasonalNoticeTitle } from '../lib/seasonal';
+import { activeHolidays, holidayOfItem, openWindow, nyDate, outOfSeasonMessage, seasonOf, seasonalItems, seasonalNoticeTitle, wearableNow } from '../lib/seasonal';
 import { wrappedWindow } from '../lib/wrapped';
 import { ACTIVITIES, ONCE_PER_CYCLE, activityById } from '../lib/activities';
 import { EVENT_KINDS, kindInfo } from '../lib/eventKinds';
@@ -188,8 +188,12 @@ interface Db {
   followups?: Record<string, { sentAt: string; sentBy?: string; attended: number; missed: number; emailed: number }>;
   /** 0026: submission id → staff moderation (submissions.wall_hidden_at / wall_hidden_by). */
   wallHidden?: Record<string, { at: string; by: string }>;
-  /** 0028: owned seasonal items (the real one is seasonal_unlocks). Kept forever. */
+  /** 0028: owned seasonal items (the real one is seasonal_unlocks). They stay in the Collection; 0041: wearable only during their window. */
   seasonalUnlocks?: { userId: string; itemId: string; at: string }[];
+  /** 0041: which seasons ('2026-27') each seasonal item was collected in (the real one is seasonal_collections). */
+  seasonalCollections?: { userId: string; itemId: string; season: string; at: string }[];
+  /** 0041: New York day the closed-seasonal-items cleanup last ran (the real one is seasonal_cleanup_runs). */
+  seasonalCleanupDay?: string;
   /** 0028: cycle name → "Wrapped is here" marker (the real one is wrapped_sends). */
   wrappedSends?: Record<string, { sentAt: string; notified: number; emailed: number }>;
   /** 0028: end-of-year checklist for this cycle (the real one is eoy_checklist). */
@@ -1833,7 +1837,7 @@ const PHOTO_IMG = (sky: string, grass: string, variant: number) =>
   );
 
 // Expose for tests
-export const __test = { emailHealthSync, setDemoEmailHealth, purgeEmailData, clearSensitiveBodies, queueVerification, grantEventReward, expandOutbox, campaignFor, unsubTokenFor, surveyRowsFor, queueEventReminders, queueEventFollowups, queueWrappedNotifications, claimSeasonalFor, wrappedFor, load, pointsOf, rankedParticipants, setSession, addLedger, deliverOutbox, badgesFor, unlocksFor, shoutoutSync, staffStats, staffUnlocksFor, legendaryFor, streakFor };
+export const __test = { emailHealthSync, setDemoEmailHealth, purgeEmailData, clearSensitiveBodies, queueVerification, grantEventReward, expandOutbox, campaignFor, unsubTokenFor, surveyRowsFor, queueEventReminders, queueEventFollowups, queueWrappedNotifications, claimSeasonalFor, clearClosedSeasonalLooks, seasonsFor, backfillCollections, maybeEnqueueWeekly, wrappedFor, load, pointsOf, rankedParticipants, setSession, addLedger, deliverOutbox, badgesFor, unlocksFor, shoutoutSync, staffStats, staffUnlocksFor, legendaryFor, streakFor };
 
 // ───────────────────────────── team (chairs only) ─────────────────────────────
 
@@ -2443,6 +2447,12 @@ function purgeEmailData(nowMs = Date.now()): boolean {
 /** SERVER RULE (enqueue_weekly_report_if_due, run by the Edge Function): once per ISO week after the set day/hour. */
 function maybeEnqueueWeekly(): boolean {
   if (purgeEmailData()) save(); // 0037: the same per-run call purges old email data once a day
+  // 0041: and takes off seasonal items whose window has closed (once a day; a failure never blocks the emails)
+  try {
+    if (clearClosedSeasonalLooks() !== null) save();
+  } catch {
+    /* never blocks the report */
+  }
   const s = load().reportSettings;
   if (!s.weeklyEnabled) return false;
   const t = easternNow();
@@ -3264,7 +3274,7 @@ function unlocksFor(userId: string): string[] {
   const badges = badgesFor(userId);
   const earned = new Set([...badges, ...specialBadgesFor(userId)].filter((b) => b.earned).map((b) => b.id));
   const points = pointsOf(userId);
-  // 0028: seasonal items once claimed (owned forever)
+  // 0028: seasonal items once claimed (stay in the Collection; 0041: wearable only during their window, see equipLook)
   const owned = new Set((load().seasonalUnlocks ?? []).filter((x) => x.userId === userId).map((x) => x.itemId));
   // 0033: event outfit items (owned forever)
   const fromEvents = new Set((load().eventUnlocks ?? []).filter((x) => x.userId === userId).map((x) => x.itemId));
@@ -3393,6 +3403,9 @@ export async function equipLook(look: Look): Promise<User> {
     const item = cosmeticById(id);
     if (!item || item.slot !== slot) fail('look', 'That item doesn’t fit there.');
     if (!unlocked.has(id)) fail('locked', `You haven’t unlocked the ${item!.name} yet.`);
+    // SERVER RULE (equip_look, 0041): seasonal holiday items only while their holiday's window is open (New York).
+    const h = holidayOfItem(id);
+    if (h && !wearableNow(id)) fail('out_of_season', outOfSeasonMessage(h));
     next[slot] = id;
   }
   // New object so React state holding the old user sees the change.
@@ -4157,13 +4170,19 @@ export async function adminPace(): Promise<PaceData> {
   };
 }
 
-/** SERVER RULE (claim_seasonal_for, 0028): every item whose window is open today; one notification per holiday, once. */
+/**
+ * SERVER RULE (claim_seasonal_for, 0028 + 0041): every item whose window is open today; one notification per holiday,
+ * once. 0041: also records this season in seasonalCollections for every open item, even one already owned.
+ */
 function claimSeasonalFor(userId: string, nowMs: number = Date.now()): string[] {
   const d = load();
   d.seasonalUnlocks ??= [];
+  backfillCollections(d);
   const have = new Set(d.seasonalUnlocks.filter((x) => x.userId === userId).map((x) => x.itemId));
   const fresh: string[] = [];
+  const season = seasonOf(nyDate(nowMs));
   for (const h of activeHolidays(nowMs)) {
+    for (const c of seasonalItems(h.id)) addCollection(d, userId, c.id, season, new Date(nowMs).toISOString());
     const items = seasonalItems(h.id).filter((c) => !have.has(c.id));
     if (!items.length) continue;
     for (const c of items) {
@@ -4171,18 +4190,71 @@ function claimSeasonalFor(userId: string, nowMs: number = Date.now()): string[] 
       fresh.push(c.id);
     }
     notify(userId, 'seasonal', seasonalNoticeTitle(h),
-      'Free in Prize → Wardrobe → Collection while it lasts, and yours to keep. Tap “About this item” to learn what it celebrates.');
+      'Free in Prize → Wardrobe → Collection while it lasts. Yours to keep in your Collection, wearable every year during the holiday. Tap “About this item” to learn what it celebrates.');
   }
   return fresh.sort();
+}
+
+function addCollection(d: Db, userId: string, itemId: string, season: string, at: string): boolean {
+  d.seasonalCollections ??= [];
+  if (d.seasonalCollections.some((x) => x.userId === userId && x.itemId === itemId && x.season === season)) return false;
+  d.seasonalCollections.push({ userId, itemId, season, at });
+  return true;
+}
+
+/** SERVER RULE (0041 back-fill): every owned seasonal item has a row for the season it was unlocked in. */
+function backfillCollections(d: Db): void {
+  for (const u of d.seasonalUnlocks ?? []) addCollection(d, u.userId, u.itemId, seasonOf(nyDate(Date.parse(u.at))), u.at);
+}
+
+/** SERVER RULE (claim_seasonal_items, 0041): item id → seasons collected, oldest first (owned seasonal items only). */
+function seasonsFor(userId: string): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  for (const x of load().seasonalCollections ?? []) if (x.userId === userId) (out[x.itemId] ??= []).push(x.season);
+  for (const k of Object.keys(out)) out[k].sort();
+  return out;
+}
+
+/**
+ * SERVER RULE (clear_closed_seasonal_looks, 0041; runs inside enqueue_weekly_report_if_due at most once per New York
+ * day): equipped seasonal items whose window has closed are taken off. Limited and regular items are never touched.
+ * Nobody is notified. Returns how many people changed, or null when it already ran today.
+ */
+function clearClosedSeasonalLooks(nowMs: number = Date.now()): number | null {
+  const d = load();
+  const day = nyDate(nowMs);
+  if (d.seasonalCleanupDay === day) return null;
+  d.seasonalCleanupDay = day;
+  let n = 0;
+  d.users = d.users.map((u) => {
+    if (!u.look) return u;
+    const look = { ...u.look };
+    let changed = false;
+    for (const slot of ['hat', 'accessory', 'background'] as const) {
+      if (look[slot] && holidayOfItem(look[slot]) && !wearableNow(look[slot], nowMs)) {
+        delete look[slot];
+        changed = true;
+      }
+    }
+    if (!changed) return u;
+    n++;
+    return { ...u, look: Object.keys(look).length ? look : undefined };
+  });
+  return n;
 }
 
 export async function claimSeasonalItems(): Promise<SeasonalClaim> {
   await delay(60);
   const user = me();
+  const before = (load().seasonalCollections ?? []).length;
   const claimed = claimSeasonalFor(user.id);
-  if (claimed.length) save();
+  if (claimed.length || (load().seasonalCollections ?? []).length !== before) save();
   const today = nyDate();
-  return { claimed, active: SEASONAL.map((h) => ({ h, w: openWindow(h, today) })).filter((x) => x.w).map((x) => ({ holiday: x.h.id, endsOn: x.w![1] })) };
+  return {
+    claimed,
+    active: SEASONAL.map((h) => ({ h, w: openWindow(h, today) })).filter((x) => x.w).map((x) => ({ holiday: x.h.id, endsOn: x.w![1] })),
+    seasons: seasonsFor(user.id),
+  };
 }
 
 /** SERVER RULE (wrapped_for, 0028): the user's year; ranks + rarity among participants only; staff get staff stats. */

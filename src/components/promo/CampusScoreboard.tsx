@@ -6,7 +6,7 @@
 import { useEffect } from 'react';
 import * as api from '../../api';
 import { PROMO } from '../../config';
-import { scoreboardLine, scoreboardRows } from '../../lib/promo';
+import { scoreboardLine, scoreboardPhase, scoreboardRows } from '../../lib/promo';
 import { useAsync } from '../../lib/useAsync';
 import { Card } from '../Blocks';
 
@@ -32,12 +32,17 @@ export function CampusScoreboard({ admin = false }: { admin?: boolean }) {
   if (!data) return null;
   const rows = scoreboardRows(data);
   const total = rows.reduce((n, r) => n + r.count, 0);
+  const phase = scoreboardPhase(data.startsAt, data.endsAt, Date.now());
   return (
     <Card
       className="scoreboard"
       label={`${data.name} campus scoreboard`}
       title={<><span aria-hidden="true">{data.emoji} </span>{data.name} check-ins</>}
-      action={<span className="chip neutral scoreboard-live"><span className="scoreboard-dot" aria-hidden="true" />Live</span>}
+      action={
+        phase.kind === 'live'
+          ? <span className="chip neutral scoreboard-live"><span className="scoreboard-dot" aria-hidden="true" />Live</span>
+          : <span className="chip neutral">{phase.label}</span>
+      }
     >
       <p className="sr-only">{scoreboardLine(data)}</p>
       <ul className="scoreboard-rows" aria-hidden="true">
@@ -50,7 +55,13 @@ export function CampusScoreboard({ admin = false }: { admin?: boolean }) {
         ))}
       </ul>
       <p className="scoreboard-foot">
-        {admin ? `${total} participant check-ins across ${data.events} events · staff not counted` : total ? 'Check in to put your campus on top!' : 'First check-in takes the lead!'}
+        {admin
+          ? `${total} participant check-ins across ${data.events} events · staff not counted`
+          : phase.kind === 'before'
+            ? `Check-ins open ${phase.label.replace(/^Starts /, '')}. First check-in takes the lead!`
+            : phase.kind === 'after'
+              ? (total ? 'Thanks for checking in! 🐂' : 'See you at the next one!')
+              : total ? 'Check in to put your campus on top!' : 'First check-in takes the lead!'}
       </p>
     </Card>
   );

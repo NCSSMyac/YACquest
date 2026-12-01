@@ -57,7 +57,8 @@ When something is off, a screenshot plus the item number is the most useful thin
 **3.1 Collection tab**
 - Tap: Prize → Wardrobe → **⭐ Collection** (first tab).
 - Expect: "Collected X / Y" with a gold progress bar; groups for the Brew & Quest outfit
-  (LIMITED EDITION ribbon) and each holiday. Owned items say "Yours to keep".
+  (LIMITED EDITION ribbon) and each holiday. Owned Brew & Quest outfits say "Yours to keep"; owned holiday items
+  that are closed say "Yours: wear it again {dates}"; holidays under **Open now** say "Wear until {date}".
 - If wrong: "Collection tab missing / counts look wrong: [screenshot]".
 
 **3.2 Winter items (check early, safely)**
@@ -214,6 +215,25 @@ Delete the test event when you're done.
 **8.4 Email health**
 - Admin (home): normally **no** email banner. Admin → System → Email sending: "Email health: all good · last run [n] min ago".
 - If a red/amber box shows, read its "What to do" line; if you can't fix it, screenshot it and send it to Claude.
+
+## 9. Seasonal items: wear only during the holiday (0041)
+
+**9.1 During a holiday (December)**
+- Tap: Prize → Wardrobe → Hats. Pick the **Cozy Holiday Hat** → **Save look**.
+- Expect: the hat shows on your character (Home, Me, Ranks). Its tile says **"Wear until Dec 31"** and has a tiny gold **★ 26**.
+  In ⭐ Collection → Open now, Christmas says **"Wear until Dec 31"**.
+- If wrong: "Holiday hat won't save / no Wear until: [screenshot]".
+
+**9.2 After a holiday closes** (check on Jan 1 for Christmas, or Jan 9 for Kwanzaa)
+- Expect: the hat is **gone from your character everywhere** right away (no need to do anything). In Hats it's greyed with a
+  dashed border and **"Back Dec 1"**; tapping it shows "…is safe in your Collection. Christmas items can be worn Dec 1 – Dec 31.
+  They’ll be back next season!". Lunar New Year items still work until Feb 20.
+- In ⭐ Collection → Past, Christmas says **"Yours: wear it again Dec 1 – Dec 31"**. Brew & Quest items still wear any time.
+- If wrong: "Closed holiday item still shows on [screen]" / "Can't wear [limited item]".
+
+**9.3 About sheet**
+- Tap ⓘ About on a holiday you own. Expect **★ 26** under each owned item and "**Collected: 2026–27**".
+- If wrong: "About sheet stars: [screenshot]".
 
 ---
 

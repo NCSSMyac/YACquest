@@ -3392,7 +3392,7 @@ end $$;
 :as_alice
 do $$ begin
   perform t.ok('cempasuchil_crown' = any (my_unlocks()) and 'land_of_longleaf' <> all (my_unlocks()), '0028 seasonal: my_unlocks has owned seasonal items only');
-  perform t.eq(equip_look('cempasuchil_crown', 'diya', 'papel_picado')->>'hat', 'cempasuchil_crown', '0028 seasonal: owned items equip after their window');
+  perform t.throws('select equip_look(''cempasuchil_crown'', ''diya'', ''papel_picado'')', 'out_of_season', '0041 seasonal: owned items can''t be worn after their window');
   perform t.throws('select equip_look(null, ''harvest_scarf'', null)', 'locked', '0028 seasonal: not owned + outside the window → locked');
   perform t.throws('select equip_look(null, null, ''land_of_longleaf'')', 'locked', '0028 seasonal: Land of the Longleaf not owned → locked');
   perform t.throws('select equip_look(''papel_picado'', null, null)', 'look', '0028 seasonal: wrong slot → look');
@@ -3402,7 +3402,8 @@ do $$ begin
 end $$;
 :as_admin
 do $$ begin
-  perform t.eq(equip_look(null, 'diya', 'council_chamber')->>'accessory', 'diya', '0028 seasonal: staff can wear seasonal + Council items together');
+  perform t.throws('select equip_look(null, ''diya'', ''council_chamber'')', 'out_of_season', '0041 seasonal: staff too: no seasonal items out of season');
+  perform t.eq(equip_look(null, null, 'council_chamber')->>'background', 'council_chamber', '0041 seasonal: Council items any time');
 end $$;
 :as_anon
 do $$ begin
@@ -3430,7 +3431,7 @@ end $$;
 :as_alice
 do $$ begin
   perform t.ok('three_sisters' = any (my_unlocks()), '0031 seasonal: Three Sisters Garden stays owned after November');
-  perform t.eq(equip_look(null, null, 'three_sisters')->>'background', 'three_sisters', '0031 seasonal: owned → can wear it any time');
+  perform t.throws('select equip_look(null, null, ''three_sisters'')', 'out_of_season', '0041 seasonal: owned, but out of season → can''t wear it');
 end $$;
 :as_bob
 do $$ begin
@@ -3496,10 +3497,10 @@ do $$ declare v text[]; begin
 end $$;
 :as_alice
 do $$ begin
-  perform t.eq(equip_look('new_year_hat', 'party_popper', 'midnight_fireworks')->>'hat', 'new_year_hat', '0035 seasonal: owned → wear any time');
-  perform t.eq(equip_look('holiday_hat', 'kwanzaa_scarf', 'kinara_glow')->>'accessory', 'kwanzaa_scarf', '0036 seasonal: Kwanzaa scarf owned → wear any time');
-  perform t.eq(equip_look(null, 'zawadi', 'rosca_de_reyes')->>'accessory', 'zawadi', '0036 seasonal: Zawadi + Rosca de Reyes owned');
-  perform t.eq(equip_look(null, 'kikombe_cha_umoja', null)->>'accessory', 'kikombe_cha_umoja', '0036 seasonal: unity cup owned');
+  perform t.throws('select equip_look(''new_year_hat'', ''party_popper'', ''midnight_fireworks'')', 'out_of_season', '0041 seasonal: owned, but winter is over → out_of_season');
+  perform t.throws('select equip_look(''holiday_hat'', ''kwanzaa_scarf'', ''kinara_glow'')', 'out_of_season', '0041 seasonal: Kwanzaa scarf owned, out of season');
+  perform t.throws('select equip_look(null, ''zawadi'', ''rosca_de_reyes'')', 'out_of_season', '0041 seasonal: Zawadi + Rosca de Reyes owned, out of season');
+  perform t.ok('kikombe_cha_umoja' = any (my_unlocks()), '0041 seasonal: still in the Collection (my_unlocks)');
   perform t.throws('select equip_look(''zawadi'', null, null)', 'look', '0036 seasonal: wrong slot → look');
   perform t.throws('select equip_look(''candy_cane'', null, null)', 'look', '0035 seasonal: wrong slot → look');
 end $$;
@@ -3508,7 +3509,8 @@ do $$ begin
   perform t.throws('select equip_look(''holiday_hat'', null, null)', 'locked', '0035 seasonal: never opened the app in December → locked');
   perform t.throws('select equip_look(null, ''dreidel'', null)', 'locked', '0035 seasonal: missed Hanukkah → locked');
   perform t.throws('select equip_look(null, ''kwanzaa_scarf'', null)', 'locked', '0036 seasonal: missed Kwanzaa → locked');
-  perform t.eq(equip_look(null, 'red_envelope', 'rosca_de_reyes')->>'background', 'rosca_de_reyes', '0036 seasonal: claimed Jan 9 → wearable');
+  perform t.throws('select equip_look(null, ''red_envelope'', ''rosca_de_reyes'')', 'out_of_season', '0041 seasonal: claimed Jan 9, but out of season now');
+  perform t.ok('red_envelope' = any (my_unlocks()), '0041 seasonal: claimed Jan 9 → owned');
 end $$;
 :as_super
 rollback;
@@ -5820,6 +5822,199 @@ do $$ begin
 end $$;
 rollback;
 
+-- =============================================================================
+-- 0041: seasonal items wearable only during their holiday's window; daily cleanup; edition stars
+-- =============================================================================
+:as_super
+-- ---- the window rule (real 0035/0036 windows, fixed timestamps), Dec → Jan wrap ----
+do $$ begin
+  perform t.eq(season_of('2026-12-10'), '2026-27', '0041 season_of: December → 2026-27');
+  perform t.eq(season_of('2027-06-30'), '2026-27', '0041 season_of: Jun 30 → same season');
+  perform t.eq(season_of('2027-07-01'), '2027-28', '0041 season_of: Jul 1 → next season');
+  perform t.eq(season_of('2099-08-01'), '2099-00', '0041 season_of: century wrap');
+  -- Christmas Dec 1–31 (New York)
+  perform t.ok(not seasonal_item_wearable('holiday_hat', '2026-12-01 04:59Z'), '0041 wear: 11:59 PM Nov 30 in New York → not yet');
+  perform t.ok(seasonal_item_wearable('holiday_hat', '2026-12-01 05:00Z'), '0041 wear: midnight Dec 1 in New York → wearable');
+  perform t.ok(seasonal_item_wearable('holiday_hat', '2027-01-01 04:30Z'), '0041 wear: 11:30 PM Dec 31 in New York → still wearable');
+  perform t.ok(not seasonal_item_wearable('holiday_hat', '2027-01-01 00:00-05'), '0041 wear: Jan 1 → Christmas closed');
+  -- Dec → Jan wrap
+  perform t.ok(seasonal_item_wearable('kwanzaa_scarf', '2026-12-31 23:59-05') and seasonal_item_wearable('kwanzaa_scarf', '2027-01-01 00:00-05'), '0041 wrap: Kwanzaa across New Year');
+  perform t.ok(seasonal_item_wearable('kwanzaa_scarf', '2027-01-08 23:59-05'), '0041 wrap: Kwanzaa through Jan 8');
+  perform t.ok(not seasonal_item_wearable('kwanzaa_scarf', '2027-01-09 00:00-05'), '0041 wrap: Kwanzaa closed Jan 9');
+  perform t.ok(seasonal_item_wearable('rosca_de_reyes', '2027-01-13 23:59-05') and not seasonal_item_wearable('rosca_de_reyes', '2027-01-14 00:00-05'), '0041 wrap: Three Kings Day through Jan 13');
+  perform t.ok(seasonal_item_wearable('rosca_de_reyes', '2026-12-01 00:00-05') and not seasonal_item_wearable('rosca_de_reyes', '2026-11-30 23:59-05'), '0041 wrap: Three Kings Day (keyed 2027) opens Dec 1, 2026');
+  perform t.ok(seasonal_item_wearable('red_envelope', '2027-01-20 12:00-05') and seasonal_item_wearable('red_envelope', '2027-02-20 23:59-05'), '0041 wrap: Lunar New Year Jan 20 + Feb 20');
+  perform t.ok(not seasonal_item_wearable('red_envelope', '2027-02-21 00:00-05'), '0041 wrap: Lunar New Year closed Feb 21');
+  perform t.ok(seasonal_item_wearable('red_envelope', '2027-12-01 00:00-05'), '0041 wrap: Lunar New Year 2028 window opens Dec 1, 2027');
+  -- everything else, any time
+  perform t.ok(seasonal_item_wearable('party_hat', '2027-07-04 12:00-04') and seasonal_item_wearable('cozy_beanie', '2027-07-04 12:00-04')
+               and seasonal_item_wearable('moonlit_nook', '2027-07-04 12:00-04') and seasonal_item_wearable('hero_crown', '2027-07-04 12:00-04')
+               and seasonal_item_wearable('nope', '2027-07-04 12:00-04'), '0041 wear: regular, limited (Brew & Quest), staff and unknown items any time');
+  -- the friendly message: the next window, else the latest one
+  perform t.eq(seasonal_wear_message('dreidel', '2027-01-20 12:00-05'), 'Hanukkah items can be worn Nov 30 – Dec 31. They’ll be back next season!', '0041 message: Hanukkah in January');
+  perform t.eq(seasonal_wear_message('kwanzaa_scarf', '2027-01-20 12:00-05'), 'Kwanzaa items can be worn Dec 1 – Jan 8. They’ll be back next season!', '0041 message: Kwanzaa (crosses New Year)');
+  perform t.eq(seasonal_wear_message('red_envelope', '2028-03-01 12:00-05'), 'Lunar New Year items can be worn Dec 1 – Feb 20. They’ll be back next season!', '0041 message: no later window known → the latest one');
+end $$;
+
+-- ---- equip_look: allowed inside the window, refused outside (real now(), windows set around today) ----
+begin;
+delete from seasonal_unlocks;
+delete from seasonal_collections;
+delete from seasonal_windows;
+update profiles set role = 'participant' where id in (t.u('alice'), t.u('bob'));
+insert into seasonal_windows (holiday, year, starts_on, ends_on) values
+  ('christmas', 2999, (now() at time zone 'America/New_York')::date - 1, (now() at time zone 'America/New_York')::date + 1),   -- open today
+  ('hanukkah',  2999, (now() at time zone 'America/New_York')::date + 10, (now() at time zone 'America/New_York')::date + 20); -- opens later
+insert into seasonal_unlocks (user_id, item_id, unlocked_at) values (t.u('alice'), 'dreidel', now() - interval '400 days');
+select set_config('t.season41', season_of((now() at time zone 'America/New_York')::date), false) \g /dev/null
+:as_alice
+do $$ declare r jsonb; begin
+  r := claim_seasonal_items()::jsonb;
+  perform t.ok(r ?& array['claimed', 'active', 'seasons'], '0041 claim_seasonal_items → {claimed, active, seasons}');
+  perform t.eq(r->'seasons'->'holiday_hat', jsonb_build_array(current_setting('t.season41')), '0041 claim: seasons for an item claimed today');
+  perform t.eq(equip_look('holiday_hat', 'candy_cane', 'snowy_pine')->>'hat', 'holiday_hat', '0041 equip: Christmas items inside their window → allowed');
+  perform t.throws('select equip_look(''holiday_hat'', ''dreidel'', null)', 'out_of_season', '0041 equip: an owned Hanukkah item outside its window → out_of_season');
+  perform t.ok((select hat = 'holiday_hat' and accessory = 'candy_cane' from profiles where id = auth.uid()), '0041 equip: a refused save changes nothing');
+  begin
+    perform equip_look(null, 'dreidel', null);
+  exception when others then
+    perform t.ok(sqlerrm like 'out_of_season: Hanukkah items can be worn % – %. They’ll be back next season!', '0041 equip: friendly message (' || sqlerrm || ')');
+  end;
+  perform t.eq(equip_look(null, null, null)::jsonb, '{"hat":null,"accessory":null,"background":null}'::jsonb, '0041 equip: clearing still works');
+end $$;
+:as_bob
+do $$ begin
+  perform t.throws('select equip_look(null, ''dreidel'', null)', 'locked', '0041 equip: not owned → still "locked" first');
+end $$;
+:as_super
+rollback;
+
+-- ---- daily cleanup: only closed seasonal items, once a New York day, from the send-emails call ----
+begin;
+delete from seasonal_windows;
+delete from seasonal_cleanup_runs;
+insert into seasonal_windows (holiday, year, starts_on, ends_on) values
+  ('christmas', 2999, (now() at time zone 'America/New_York')::date - 1, (now() at time zone 'America/New_York')::date + 1);
+update profiles set hat = 'holiday_hat', accessory = 'dreidel', background = 'snowy_pine' where id = t.u('alice');        -- Christmas open, Hanukkah closed
+update profiles set hat = 'cozy_beanie', accessory = 'gold_chain', background = 'three_sisters' where id = t.u('bob');   -- limited + regular + closed seasonal
+update profiles set hat = 'crown', accessory = 'latte_aplus', background = 'moonlit_nook' where id = t.u('carol');       -- nothing seasonal
+do $$ declare r jsonb; n bigint := (select count(*) from notifications); begin
+  r := clear_closed_seasonal_looks(now(), false);
+  perform t.eq(r, '{"cleared": 2}'::jsonb, '0041 cleanup: two people changed');
+  perform t.ok((select hat = 'holiday_hat' and accessory is null and background = 'snowy_pine' from profiles where id = t.u('alice')), '0041 cleanup: closed Hanukkah item off, open Christmas items stay');
+  perform t.ok((select hat = 'cozy_beanie' and accessory = 'gold_chain' and background is null from profiles where id = t.u('bob')), '0041 cleanup: limited + regular items never touched');
+  perform t.ok((select hat = 'crown' and accessory = 'latte_aplus' and background = 'moonlit_nook' from profiles where id = t.u('carol')), '0041 cleanup: nothing seasonal → unchanged');
+  perform t.eq((select count(*) from notifications), n, '0041 cleanup: notifies nobody');
+  update profiles set background = 'three_sisters' where id = t.u('bob');
+  perform t.eq(clear_closed_seasonal_looks(now(), false), '{"skipped": "ran_today"}'::jsonb, '0041 cleanup: once per New York day');
+  perform t.eq((select background from profiles where id = t.u('bob')), 'three_sisters', '0041 cleanup: skipped run changes nothing');
+  perform t.eq(clear_closed_seasonal_looks(now() + interval '1 day', false), '{"cleared": 1}'::jsonb, '0041 cleanup: the next day it runs again (Christmas still open: only Bob changes)');
+  perform t.eq(clear_closed_seasonal_looks(now() + interval '3 days', false), '{"cleared": 1}'::jsonb, '0041 cleanup: Christmas window closed → Alice''s Christmas items come off');
+  perform t.ok((select hat is null and accessory is null and background is null from profiles where id = t.u('alice')), '0041 cleanup: Alice has nothing seasonal left on');
+  perform t.eq((select count(*) from seasonal_cleanup_runs), 3::bigint, '0041 cleanup: one run row per day');
+end $$;
+rollback;
+
+-- the send-emails call runs it (once a day), and a failing cleanup never blocks the emails
+begin;
+delete from seasonal_windows;
+delete from seasonal_cleanup_runs;
+update profiles set hat = 'cozy_beanie', accessory = 'dreidel', background = 'three_sisters' where id = t.u('bob');
+create function t.boom() returns trigger language plpgsql as $f$ begin raise exception 'boom'; end $f$;
+create trigger t_boom before insert on seasonal_cleanup_runs for each row execute function t.boom();
+:as_service
+select enqueue_weekly_report_if_due() \g /dev/null
+:as_super
+do $$ begin
+  perform t.ok((select accessory = 'dreidel' and background = 'three_sisters' from profiles where id = t.u('bob')), '0041 hook: a failing cleanup is skipped, enqueue_weekly_report_if_due still returns');
+end $$;
+drop trigger t_boom on seasonal_cleanup_runs;
+:as_service
+select enqueue_weekly_report_if_due() \g /dev/null
+:as_super
+do $$ begin
+  perform t.ok(position('clear_closed_seasonal_looks' in pg_get_functiondef('public.enqueue_weekly_report_if_due()'::regprocedure)) > 0
+               and position('purge_email_data' in pg_get_functiondef('public.enqueue_weekly_report_if_due()'::regprocedure)) > 0,
+               '0041 hook: enqueue_weekly_report_if_due calls the cleanup (and still the 0037 purge)');
+  perform t.ok((select hat = 'cozy_beanie' and accessory is null and background is null from profiles where id = t.u('bob')), '0041 hook: send-emails call cleared the closed seasonal items, kept the limited hat');
+  perform t.eq((select count(*) from seasonal_cleanup_runs where day = (now() at time zone 'America/New_York')::date), 1::bigint, '0041 hook: today''s run recorded');
+  update profiles set accessory = 'dreidel' where id = t.u('bob');
+end $$;
+:as_service
+select enqueue_weekly_report_if_due() \g /dev/null
+:as_super
+do $$ begin
+  perform t.eq((select accessory from profiles where id = t.u('bob')), 'dreidel', '0041 hook: a second send-emails run the same day doesn''t clean again');
+end $$;
+rollback;
+
+-- ---- edition rows: a claim in a second season adds a second row ----
+begin;
+delete from seasonal_unlocks;
+delete from seasonal_collections;
+update profiles set role = 'participant' where id = t.u('alice');
+do $$ declare v text[]; n bigint; begin
+  v := claim_seasonal_for(t.u('alice'), '2026-12-10 12:00-05');
+  perform t.eq(cardinality(v), 17, '0041 editions: Dec 10, 2026 claims the 17 winter items');
+  perform t.eq((select array_agg(season order by season) from seasonal_collections where user_id = t.u('alice') and item_id = 'holiday_hat'), array['2026-27'], '0041 editions: one row for 2026–27');
+  n := (select count(*) from notifications where user_id = t.u('alice') and kind = 'seasonal');
+  perform t.ok((select bool_and(body = 'Free in Prize → Wardrobe → Collection while it lasts. Yours to keep in your Collection, wearable every year during the holiday. Tap “About this item” to learn what it celebrates.')
+                  from notifications where user_id = t.u('alice') and kind = 'seasonal'), '0041 notification body: new wording');
+  perform t.eq(claim_seasonal_for(t.u('alice'), '2026-12-20 12:00-05'), '{}'::text[], '0041 editions: same season again → nothing new');
+  perform t.eq((select count(*) from seasonal_collections where user_id = t.u('alice')), 17::bigint, '0041 editions: same season → no extra rows');
+  perform t.eq(claim_seasonal_for(t.u('alice'), '2027-12-10 12:00-05'), '{}'::text[], '0041 editions: next winter → already owned, nothing "new"');
+  perform t.eq((select array_agg(season order by season) from seasonal_collections where user_id = t.u('alice') and item_id = 'holiday_hat'), array['2026-27', '2027-28'], '0041 editions: second season → second row');
+  perform t.eq((select count(*) from seasonal_collections where user_id = t.u('alice')), 34::bigint, '0041 editions: every winter item twice');
+  perform t.eq((select count(*) from notifications where user_id = t.u('alice') and kind = 'seasonal'), n, '0041 editions: no second notification');
+  perform t.ok(not exists (select 1 from seasonal_collections where user_id = t.u('alice') and item_id = 'three_sisters'), '0041 editions: November items not collected');
+  perform claim_seasonal_for(t.u('alice'), '2027-11-05 12:00-05');
+  perform t.eq((select array_agg(season) from seasonal_collections where user_id = t.u('alice') and item_id = 'three_sisters'), array['2027-28'], '0041 editions: November 2027 → three_sisters 2027–28');
+end $$;
+rollback;
+
+-- ---- back-fill (re-running 0041 on existing unlocks) ----
+begin;
+delete from seasonal_collections;
+delete from seasonal_unlocks;
+insert into seasonal_unlocks (user_id, item_id, unlocked_at) values
+  (t.u('alice'), 'diya',             '2026-11-05 12:00-05'),
+  (t.u('alice'), 'red_envelope',     '2027-02-01 12:00-05'),   -- February → same 2026–27 season
+  (t.u('bob'),   'land_of_longleaf', '2027-07-01 03:30Z'),     -- 11:30 PM Jun 30 in New York → 2026–27
+  (t.u('bob'),   'kinara_glow',      '2027-07-01 05:00Z');     -- 1 AM Jul 1 in New York → 2027–28
+insert into seasonal_collections (user_id, item_id, season, collected_at) values (t.u('alice'), 'diya', '2025-26', '2025-11-05 12:00-05');
+\ir ../migrations/0041_seasonal_wear_windows.sql
+\ir ../migrations/0041_seasonal_wear_windows.sql
+do $$ begin
+  perform t.eq((select string_agg(item_id || ':' || season, ',' order by item_id, season) from seasonal_collections where user_id in (t.u('alice'), t.u('bob'))),
+               'diya:2025-26,diya:2026-27,kinara_glow:2027-28,land_of_longleaf:2026-27,red_envelope:2026-27',
+               '0041 back-fill: one row per unlock for its New York season, existing rows kept, re-run adds nothing');
+  perform t.eq((select collected_at from seasonal_collections where user_id = t.u('alice') and item_id = 'red_envelope'), timestamptz '2027-02-01 12:00-05', '0041 back-fill: collected_at = unlocked_at');
+end $$;
+rollback;
+
+-- ---- permissions: no direct table access, helpers internal ----
+:as_alice
+do $$ begin
+  perform t.denied('select * from seasonal_collections', '0041: participants can''t read seasonal_collections');
+  perform t.denied('insert into seasonal_collections (user_id, item_id, season) values (auth.uid(), ''crown'', ''2026-27'')', '0041: participants can''t write seasonal_collections');
+  perform t.denied('select * from seasonal_cleanup_runs', '0041: participants can''t read seasonal_cleanup_runs');
+  perform t.denied('select seasonal_item_wearable(''dreidel'', now())', '0041: seasonal_item_wearable is internal');
+  perform t.denied('select seasonal_wear_message(''dreidel'', now())', '0041: seasonal_wear_message is internal');
+  perform t.denied('select season_of(current_date)', '0041: season_of is internal');
+  perform t.denied('select clear_closed_seasonal_looks(now(), true)', '0041: participants can''t run the cleanup');
+  perform t.denied('select enqueue_weekly_report_if_due()', '0041: enqueue still service_role only');
+end $$;
+:as_anon
+do $$ begin
+  perform t.denied('select * from seasonal_collections', '0041: anon can''t read seasonal_collections');
+  perform t.denied('select equip_look(null, null, null)', '0041: anon can''t equip');
+  perform t.denied('select claim_seasonal_items()', '0041: anon can''t claim');
+end $$;
+:as_service
+do $$ begin
+  perform t.denied('select clear_closed_seasonal_looks(now(), true)', '0041: the cleanup only runs inside enqueue_weekly_report_if_due');
+end $$;
+:as_super
 -- =============================================================================
 :as_super
 select 'PASSED: ' || current_setting('t.passed') || ' assertions' as result;

@@ -172,7 +172,8 @@ export interface SeasonalHoliday {
 
 /**
  * 0028 SEASONAL WARDROBE: limited-time items, free for everyone (participants AND staff) during their
- * window, owned forever once unlocked (claimed when you open the app or the Wardrobe during the window).
+ * window (claimed when you open the app or the Wardrobe during the window). 0041: once claimed it stays in your Collection,
+ * wearable every year during the holiday only (wearableNow() in src/lib/seasonal.ts; equip_look() on the server).
  *
  * ⚠️ VERIFY THESE DATES EVERY YEAR (Diwali follows the lunar calendar; Thanksgiving is the 4th Thursday of
  * November) and keep the database copy in sync: seasonal_windows in supabase/migrations/0028_pace_wrapped_seasonal.sql

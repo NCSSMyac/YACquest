@@ -207,7 +207,7 @@ export interface CoffeePass {
 /** check_in()'s `reward` for a special event. `pass` ONLY for the person who just got one. */
 export interface CheckInReward {
   outfitSet: string;
-  /** Cosmetic ids unlocked (kept forever). */
+  /** Cosmetic ids unlocked (kept; 0041: seasonal ones are only wearable during their holiday). */
   items: string[];
   /** True when the person already owned every piece (e.g. a second Brew & Quest event): no "NEW OUTFIT". */
   alreadyOwned?: boolean;
@@ -921,6 +921,8 @@ export interface SeasonalClaim {
   claimed: string[];
   /** Holidays whose window is open today. */
   active: { holiday: string; endsOn: string }[];
+  /** 0041: owned seasonal item id → seasons collected ('2026-27'), oldest first. Empty from servers without 0041. */
+  seasons: Record<string, string[]>;
 }
 
 // ───────────── 0030: in-app event feedback survey ─────────────

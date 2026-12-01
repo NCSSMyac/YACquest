@@ -424,12 +424,30 @@ describe('Wardrobe → Collection', () => {
     const have = new Set(['cozy_beanie', 'latte_aplus', 'moonlit_nook', 'diya', 'cempasuchil_crown']);
     const g = collectionGroups(have, [], at);
     expect(g[0]).toMatchObject({ owned: 3, availability: 'Yours to keep', state: 'owned' });
-    expect(g.find((x) => x.title === 'Día de los Muertos')).toMatchObject({ owned: 1, availability: 'Yours to keep' });
+    // 0041: an owned holiday that's closed: in the Collection, wearable again next window
+    expect(g.find((x) => x.title === 'Día de los Muertos')).toMatchObject({ owned: 1, availability: 'Yours: wear it again Oct 25 – Nov 9' });
     const p = collectionProgress(g);
     expect(p).toEqual({ got: 5, total: COLLECTIBLE_IDS.length });
   });
   it('campaign names come from the server list', () => {
     const g = collectionGroups(new Set(), [{ ...DEFAULT_CAMPAIGN, name: 'Brew & Quest Fall' }], at);
     expect(g[0].title).toBe('Brew & Quest Fall — Latte Night Scholar');
+  });
+});
+
+import { scoreboardPhase } from '../lib/promo';
+describe('scoreboardPhase (Live chip only once the series has started)', () => {
+  const s = '2026-12-02T17:00:00Z'; // Dec 2, 12:00 PM ET
+  const e = '2026-12-05T18:00:00Z'; // Dec 5, 1:00 PM ET
+  it('before the first event: "Starts Dec 2"', () => {
+    expect(scoreboardPhase(s, e, Date.parse('2026-11-29T20:00:00Z'))).toEqual({ kind: 'before', label: 'Starts Dec 2' });
+    expect(scoreboardPhase(s, e, Date.parse('2026-12-02T16:59:00Z')).kind).toBe('before');
+  });
+  it('from the first start to the last end: Live', () => {
+    expect(scoreboardPhase(s, e, Date.parse('2026-12-02T17:00:00Z')).kind).toBe('live');
+    expect(scoreboardPhase(s, e, Date.parse('2026-12-04T12:00:00Z')).kind).toBe('live');
+  });
+  it('after the last event: Final', () => {
+    expect(scoreboardPhase(s, e, Date.parse('2026-12-05T18:01:00Z'))).toEqual({ kind: 'after', label: 'Final' });
   });
 });

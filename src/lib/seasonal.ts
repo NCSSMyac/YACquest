@@ -4,7 +4,8 @@
  * equip_look()) is the real gatekeeper; this only drives what the Wardrobe shows.
  */
 import { SEASONAL, type SeasonalHoliday, type SeasonalHolidayId } from '../config';
-import { COSMETICS, type CosmeticDef } from './cosmetics';
+import { COSMETICS, cosmeticById, newInSeasonOf, type CosmeticDef } from './cosmetics';
+import type { Look } from '../types';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const ymd = (y: number, m: number, d: number) => `${y}-${pad(m)}-${pad(d)}`;
@@ -98,7 +99,7 @@ export type SeasonalState =
   | { kind: 'owned' }
   | { kind: 'returns'; next: [string, string] | null };
 
-/** What the Wardrobe shows for a holiday: open now ("Limited time!"), owned (yours to keep) or greyed ("Returns next year"). */
+/** What the Wardrobe shows for a holiday: open now ("Limited time!"), owned (in your Collection) or greyed ("Returns next year"). */
 export function holidayState(h: SeasonalHoliday, owned: boolean, at: Date | number = Date.now()): SeasonalState {
   const d = nyDate(at);
   const w = openWindow(h, d);
@@ -236,4 +237,105 @@ export function seasonLabel(h: SeasonalHoliday, at: Date | number = Date.now()):
   const y = Number(w[0].slice(0, 4));
   const start = Number(w[0].slice(5, 7)) >= 7 ? y : y - 1;
   return `Winter ${start}–${String(start + 1).slice(2)}`;
+}
+
+// ───────────── 0041 wearing windows, "New this year", edition stars ─────────────
+
+/** The holiday a seasonal item belongs to (undefined for every other item). */
+export function holidayOfItem(itemId?: string): SeasonalHoliday | undefined {
+  const c = cosmeticById(itemId);
+  return c?.rule.type === 'seasonal' ? holidayById(c.rule.id) : undefined;
+}
+
+/**
+ * 0041: can this item be WORN at `at`? Seasonal holiday items only while their holiday's window is open
+ * (America/New_York calendar days, the same windows as claiming). Everything else (regular, limited event
+ * outfits, staff items, unknown ids) → true. Used by compose (every avatar drawing) and the Wardrobe;
+ * equip_look() enforces the same rule on the server.
+ */
+export function wearableNow(itemId: string | undefined, at: Date | number = Date.now()): boolean {
+  const c = cosmeticById(itemId);
+  if (!c || c.rule.type !== 'seasonal') return true;
+  const h = holidayById(c.rule.id);
+  return !!h && !!openWindow(h, nyDate(at));
+}
+
+/** The look without out-of-window seasonal items (the same object when nothing changes). */
+export function wearableLook(look: Look | undefined, at: Date | number = Date.now()): Look | undefined {
+  if (!look) return look;
+  const slots = (['hat', 'accessory', 'background'] as const).filter((s) => look[s] && !wearableNow(look[s], at));
+  if (!slots.length) return look;
+  const out: Look = { ...look };
+  for (const s of slots) delete out[s];
+  return out;
+}
+
+/** Last day an open seasonal item can be worn ('YYYY-MM-DD'), or null (closed / not seasonal). */
+export function wearUntil(itemId: string | undefined, at: Date | number = Date.now()): string | null {
+  const h = holidayOfItem(itemId);
+  return h ? openWindow(h, nyDate(at))?.[1] ?? null : null;
+}
+
+/** The window a closed holiday's items can be worn again: the next one, else the latest listed. */
+export function wearAgainWindow(h: SeasonalHoliday, at: Date | number = Date.now()): [string, string] | null {
+  return sortWindow(h, at);
+}
+
+/** "Nov 30 – Dec 31" */
+export const windowText = (w: [string, string]) => (w[0] === w[1] ? shortDate(w[0]) : `${shortDate(w[0])} – ${shortDate(w[1])}`);
+
+/** Chip on an owned, out-of-window tile: "Back Dec 1" ("Back next season" when no date is known). */
+export function backChip(h: SeasonalHoliday, at: Date | number = Date.now()): string {
+  const next = nextWindow(h, nyDate(at));
+  return next ? `Back ${shortDate(next[0])}` : 'Back next season';
+}
+
+/** Same words as equip_look()'s error: "Hanukkah items can be worn Nov 30 – Dec 31. They’ll be back next season!" */
+export function outOfSeasonMessage(h: SeasonalHoliday, at: Date | number = Date.now()): string {
+  const w = wearAgainWindow(h, at);
+  return w ? `${h.name} items can be worn ${windowText(w)}. They’ll be back next season!` : `${h.name} items can only be worn during the holiday. They’ll be back next season!`;
+}
+
+/** Collection row line for an owned holiday that's closed: "Yours: wear it again Nov 30 – Dec 31". */
+export function wearAgainText(h: SeasonalHoliday, at: Date | number = Date.now()): string {
+  const w = wearAgainWindow(h, at);
+  return w ? `Yours: wear it again ${windowText(w)}` : 'Yours: wear it again next season';
+}
+
+/** The season a date is in (Jul 1 – Jun 30, like collectionBuckets): '2026-12-10' → '2026-27'; '2027-03-01' → '2026-27'; '2027-07-01' → '2027-28'. */
+export function seasonOf(date: string): string {
+  const y = Number(date.slice(0, 4));
+  const start = date.slice(5) >= '07-01' ? y : y - 1;
+  return `${start}-${String((start + 1) % 100).padStart(2, '0')}`;
+}
+
+/** '2026-27' → '2026–27' (for reading). */
+export const seasonName = (season: string) => season.replace('-', '–');
+
+/** 0041: does this item show "NEW THIS YEAR"? Only when its newInSeason is the current season. */
+export function isNewThisYear(c: Pick<CosmeticDef, 'id' | 'newInSeason'> | undefined, at: Date | number = Date.now()): boolean {
+  const s = newInSeasonOf(c);
+  return !!s && s === seasonOf(nyDate(at));
+}
+
+/** How many of these items are new this season ("1 new" on a holiday row). */
+export const newThisYearCount = (items: readonly CosmeticDef[], at: Date | number = Date.now()) => items.filter((c) => isNewThisYear(c, at)).length;
+
+const SEASON_RE = /^\d{4}-\d{2}$/;
+
+/**
+ * 0041 edition stars for the seasons an item was collected in: ['2026-27'] → "★ 26"; two or three seasons →
+ * "★ 26 ★ 27"; four or more → "★×4". Empty / unknown → ''.
+ */
+export function editionStars(seasons: readonly string[] | undefined): string {
+  const list = [...new Set((seasons ?? []).filter((s) => SEASON_RE.test(s)))].sort();
+  if (!list.length) return '';
+  if (list.length > 3) return `★×${list.length}`;
+  return list.map((s) => `★ ${s.slice(2, 4)}`).join(' ');
+}
+
+/** "Collected: 2026–27 · 2027–28" ('' when none). */
+export function collectedText(seasons: readonly string[] | undefined): string {
+  const list = [...new Set((seasons ?? []).filter((s) => SEASON_RE.test(s)))].sort();
+  return list.length ? `Collected: ${list.map(seasonName).join(' · ')}` : '';
 }

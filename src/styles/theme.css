@@ -1670,3 +1670,52 @@ body.takeover-open .verify-bar { display: none; }
 .coll-card.event .coll-head { flex-wrap: wrap; }
 .coll-card.event .coll-title { flex: 1 1 100%; }
 .coll-card.event .coll-info { margin-left: auto; }
+
+/* ───────────── 0041: wearing windows, "NEW THIS YEAR", edition stars ───────────── */
+.seasonal-tile, .wd-tile { position: relative; }
+/* owned holiday item outside its window: greyed, dashed, "Back Dec 1" */
+.seasonal-tile.away, .wd-tile.away { border-style: dashed; cursor: help; }
+.seasonal-tile.away .seasonal-tile-name { opacity: 0.75; }
+.chip.back-chip {
+  font-size: 10px; padding: 0 5px; letter-spacing: 0.2px; line-height: 1.5; white-space: nowrap;
+  color: var(--navy-900); background: #e7ecf6; border-color: var(--navy-800);
+}
+/* tiny gold edition stars: "★ 26 ★ 27" */
+.ed-stars {
+  display: inline-block; max-width: 100%; padding: 0 4px; white-space: normal; text-align: center;
+  font-family: var(--font-num); font-size: 10px; font-weight: 900; line-height: 1.35; letter-spacing: 0.2px;
+  color: var(--gold-300); background: var(--navy-900); border: 1px solid var(--gold-500);
+}
+/* gold ribbon across the top of a tile */
+.new-year-ribbon {
+  position: absolute; top: -8px; left: 50%; transform: translateX(-50%) rotate(-2deg); z-index: 1;
+  padding: 1px 5px; white-space: nowrap; pointer-events: none;
+  font-family: var(--font-num); font-size: 8.5px; font-weight: 900; letter-spacing: 0.3px; line-height: 1.3;
+  color: var(--navy-900); background: linear-gradient(var(--gold-300), var(--gold-500)); border: 2px solid var(--navy-900);
+  box-shadow: 0 2px 0 var(--navy-900);
+}
+.seasonal-tile.is-new, .wd-tile.is-new { padding-top: 10px; }
+.chip.new-count { margin-left: 6px; font-size: 10px; padding: 0 5px; vertical-align: 1px; color: var(--navy-900); background: var(--gold-300); border-color: var(--navy-900); }
+.coll-head > .chip.new-count { margin-left: 0; flex: none; }
+.coll-wear-until { display: block; margin-top: 1px; font-family: var(--font-body); font-size: 12px; font-weight: 800; color: var(--text-soft); }
+.about-art-wrap { position: relative; display: inline-block; line-height: 0; padding-top: 4px; }
+.seasonal-about-art figcaption { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.ed-collected { margin: 0; font-size: 13px; font-weight: 800; }
+.ed-collected-star { color: #a36a00; }
+.ed-collected-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+/* the gentle note under a slot list */
+.wear-note {
+  display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; align-items: start; margin-top: var(--space-3);
+  padding: 10px 12px; background: var(--cream); border: 3px solid var(--navy-900); box-shadow: var(--shadow);
+}
+.wear-note p { margin: 0; font-size: 14px; line-height: 1.4; }
+.wear-note-icon { font-size: 20px; line-height: 1.2; }
+.wear-note-actions { grid-column: 1 / -1; display: flex; gap: 8px; justify-content: flex-end; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .chip.back-chip { color: var(--text); background: #1b2f5c; border-color: var(--blue-300); }
+  :root:not([data-theme='light']) .ed-collected-star { color: var(--gold-300); }
+}
+:root[data-theme='dark'] .chip.back-chip { color: var(--text); background: #1b2f5c; border-color: var(--blue-300); }
+:root[data-theme='dark'] .ed-collected-star { color: var(--gold-300); }
+/* the hint on a selected (gold) slot tile stays readable in dark mode */
+.wd-tile[aria-checked='true'] .muted { color: #3b2f0b; }

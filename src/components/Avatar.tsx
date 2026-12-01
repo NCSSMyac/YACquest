@@ -13,6 +13,7 @@ import { FRAME, composeLayers, paletteFor } from './cosmetics/compose';
 import { gridRects, grayPalette, twinkleStyle } from './cosmetics/Pixels';
 import { STAFF_ACCESSORY_ART, STAFF_HAT_ART } from './cosmetics/staffArt';
 import { mapColors, type VecArt } from './cosmetics/vector';
+import { wearableLook } from '../lib/seasonal';
 
 /** 0034: vector cosmetics as smooth SVG paths (the parent SVG is crispEdges for the pixel layers). */
 function vecPaths(art: VecArt, key: string, animate = true) {
@@ -56,8 +57,10 @@ export function Avatar({
   hero?: boolean;
 }) {
   const palette = paletteFor(campus);
-  const layers = composeLayers(id, look);
-  const label = title ?? describe(id, look) + (hero ? ', Hero of the Week' : '');
+  // 0041: out-of-window seasonal items are neither drawn nor described.
+  const shown = wearableLook(look);
+  const layers = composeLayers(id, shown);
+  const label = title ?? describe(id, shown) + (hero ? ', Hero of the Week' : '');
   const svg = (
     <svg viewBox={`${FRAME.x} ${FRAME.y} ${FRAME.w} ${FRAME.h}`} width={size} height={size} className={className} shapeRendering="crispEdges" role={label ? 'img' : undefined} aria-label={label || undefined} aria-hidden={label ? undefined : true}>
       {layers.map((l, i) =>

@@ -9,6 +9,7 @@
 import { supabaseConfigured } from '../lib/supabase';
 import * as mock from './mock';
 import * as live from './live';
+import { DEMO_NEW_IN_SEASON } from '../lib/cosmetics';
 
 export { ApiError } from './shared';
 export type { AdminOverview, AdminUserRow, EventInput, QueueItem, SignupInput, SignupResult, TeamMember } from './shared';
@@ -19,6 +20,10 @@ void _mustMatch;
 
 const useLive = supabaseConfigured;
 const impl: PublicApi = useLive ? live : mock;
+
+// 0041 browser demo only: preview the "NEW THIS YEAR" ribbon on the Kwanzaa accessories (added in 0036) for the
+// 2026–27 season. Real items have no newInSeason this year, so the real backend never shows it.
+if (!useLive) Object.assign(DEMO_NEW_IN_SEASON, { kikombe_cha_umoja: '2026-27', zawadi: '2026-27', kwanzaa_scarf: '2026-27' });
 
 export const {
   isMock,

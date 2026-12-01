@@ -13,9 +13,12 @@ export type UnlockRule =
   | { type: 'points'; min: number }
   | { type: 'badge'; id: string }
   | { type: 'badges'; min: number }
-  /** 0028: free during the holiday's window (SEASONAL in config.ts), owned forever once claimed. */
+  /**
+   * 0028: free during the holiday's window (SEASONAL in config.ts). 0041: once claimed it stays in your Collection,
+   * but it can only be WORN during its holiday's window (wearableNow() in seasonal.ts; equip_look() on the server).
+   */
   | { type: 'seasonal'; id: SeasonalHolidayId }
-  /** 0033: limited-edition outfit set from a special reward event (Brew & Quest). Owned forever, never available otherwise. */
+  /** 0033: limited-edition outfit set from a special reward event (Brew & Quest). Owned and wearable forever, never available otherwise. */
   | { type: 'event'; id: string };
 
 export interface CosmeticDef {
@@ -23,6 +26,12 @@ export interface CosmeticDef {
   slot: CosmeticSlot;
   name: string;
   rule: UnlockRule;
+  /**
+   * 0041: the season this item first appears in, e.g. '2027-28' (seasons run Jul 1 – Jun 30, America/New_York).
+   * During that season the item shows a gold "NEW THIS YEAR" ribbon in the Wardrobe. Client only. Leave it off
+   * existing items; set it on next year's new items (docs/SETUP.md → "Adding next year's seasonal items").
+   */
+  newInSeason?: string;
 }
 
 export const COSMETICS: CosmeticDef[] = [
@@ -82,3 +91,12 @@ export const COSMETICS: CosmeticDef[] = [
 ];
 
 export const cosmeticById = (id?: string) => (id ? COSMETICS.find((c) => c.id === id) : undefined);
+
+/**
+ * 0041 browser demo only (mock API): pretend these items are new this season so the "NEW THIS YEAR" ribbon can be
+ * previewed. index.ts fills it only when the demo backend is used; it is always empty with the real backend.
+ */
+export const DEMO_NEW_IN_SEASON: Record<string, string> = {};
+
+/** The item's newInSeason (the demo override first). */
+export const newInSeasonOf = (c?: Pick<CosmeticDef, 'id' | 'newInSeason'>): string | undefined => (c ? DEMO_NEW_IN_SEASON[c.id] ?? c.newInSeason : undefined);

@@ -20,12 +20,14 @@ import { canOpenWrapped, personality, wrappedSlides, wrappedWindow, type Slide }
 import type { WrappedData } from '../types';
 import { cosmeticById } from '../lib/cosmetics';
 import { staffCosmeticById } from '../lib/staffRewards';
+import { wearableLook } from '../lib/seasonal';
 import { AVATAR_NAMES } from '../components/Sprite';
 
 const lookName = (id?: string) => (id ? cosmeticById(id)?.name ?? staffCosmeticById(id)?.name : undefined);
 /** "Yak with Cempasúchil Crown, Papel Picado" */
 function finalLook(d: WrappedData): string {
-  const items = [d.look?.hat, d.look?.accessory, d.look?.background].map(lookName).filter(Boolean);
+  const look = wearableLook(d.look); // 0041: out-of-window seasonal items aren't shown
+  const items = [look?.hat, look?.accessory, look?.background].map(lookName).filter(Boolean);
   const who = AVATAR_NAMES[d.avatar] ?? 'Adventurer';
   return items.length ? `${who} with ${items.join(', ')}` : `classic ${who}`;
 }

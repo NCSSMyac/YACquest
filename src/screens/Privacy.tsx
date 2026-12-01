@@ -45,7 +45,7 @@ export default function Privacy() {
         <Accordion icon="📋" title="What we collect" summary="Account, character, points, check-ins, uploads, feedback">
           <ul className="privacy-list">
             <li><b>Account:</b> email, username, display name and campus. Your password is handled by Supabase Auth: it’s stored scrambled (hashed), and nobody at YAC can see it.</li>
-            <li><b>Your character:</b> the character and outfit you pick, badges and wardrobe unlocks.</li>
+            <li><b>Your character:</b> the character and outfit you pick, badges and wardrobe unlocks (for holiday items, also which seasons you collected them, for the little edition stars).</li>
             <li><b>Points:</b> every points change (the points history in Me), including who on the YAC team added or removed points and why.</li>
             <li><b>Check-ins and RSVPs:</b> which events you RSVP’d to and checked into, and your monthly check-in streak.</li>
             <li><b>Uploads:</b> screenshots you send as quest proof and event photos, with your note.</li>

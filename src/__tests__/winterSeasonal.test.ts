@@ -125,7 +125,7 @@ describe('0035 winter items, art and text', () => {
         if (slot === 'accessory') expect(ACCESSORY_ART[cid].anchor).toBe(cid === 'kwanzaa_scarf' ? 'neck' : 'side'); // the scarf is worn
       }
       for (const ch of ['yak', 'unicorn', 'dragon', 'knight', 'mage', 'ranger', 'golden_yak'] as const) {
-        const layers = composeLayers(ch, { [slot]: cid });
+        const layers = composeLayers(ch, { [slot]: cid }, null); // art check: any date
         expect(layers.some((l) => l.vec), `${ch} ${cid}`).toBe(true);
       }
     }
@@ -133,7 +133,7 @@ describe('0035 winter items, art and text', () => {
     const inkTop: Record<string, number> = { holiday_hat: 1.9, new_year_hat: 0.1 };
     for (const hat of ['holiday_hat', 'new_year_hat'])
       for (const ch of ['yak', 'unicorn', 'dragon', 'knight', 'mage', 'ranger', 'golden_yak'] as const) {
-        const l = composeLayers(ch, { hat }).find((x) => x.vec)!;
+        const l = composeLayers(ch, { hat }, null).find((x) => x.vec)!;
         expect(l.y + inkTop[hat], `${ch} ${hat}`).toBeGreaterThanOrEqual(-4);
       }
   });
@@ -235,14 +235,18 @@ describe('0035 unlocks persist; equip rules (mock, fixed dates)', () => {
     ].sort());
   });
 
-  it('owned winter items stay wearable all year; missed ones are locked', async () => {
+  it('0041: owned winter items stay in the Collection but are wearable only in winter; missed ones are locked', async () => {
     asUser('yak001');
     await api.claimSeasonalItems();
     at('2027-07-04T12:00:00-04:00');
+    expect(await code(api.equipLook({ hat: 'new_year_hat', accessory: 'party_popper', background: 'midnight_fireworks' }))).toBe('out_of_season');
+    expect(await code(api.equipLook({ accessory: 'dreidel' }))).toBe('out_of_season');
+    expect(await code(api.equipLook({ hat: 'candy_cane' }))).toBe('look'); // wrong slot
+    at('2027-12-20T12:00:00-05:00');
     const u = await api.equipLook({ hat: 'new_year_hat', accessory: 'party_popper', background: 'midnight_fireworks' });
     expect(u.look).toEqual({ hat: 'new_year_hat', accessory: 'party_popper', background: 'midnight_fireworks' });
     expect((await api.equipLook({ accessory: 'dreidel', background: 'rosca_de_reyes' })).look).toEqual({ accessory: 'dreidel', background: 'rosca_de_reyes' }); // 0036: all claimed Dec 27
-    expect(await code(api.equipLook({ hat: 'candy_cane' }))).toBe('look'); // wrong slot
+    at('2027-07-04T12:00:00-04:00');
     asUser('alum002'); // never opened the app in winter
     expect(await code(api.equipLook({ hat: 'holiday_hat' }))).toBe('locked');
     expect(await code(api.equipLook({ accessory: 'dreidel' }))).toBe('locked');

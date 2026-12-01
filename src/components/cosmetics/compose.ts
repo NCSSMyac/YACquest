@@ -9,6 +9,7 @@ import { ACCESSORY_ART, EXTRA_PALETTE, HAT_ANCHOR, HAT_ART, NECK_ANCHOR, SPARKLE
 import { FRAME, backgroundGrid, backgroundVec, campusPalette } from './backgrounds';
 import { drawVec, type VecArt } from './vector';
 import { EYE_ANCHOR, SIDE_ANCHOR, STAFF_ACCESSORY_ART, STAFF_HAT_ART } from './staffArt';
+import { wearableLook } from '../../lib/seasonal';
 
 export { FRAME };
 
@@ -33,7 +34,12 @@ const width = (g: string[]) => Math.max(...g.map((r) => r.length));
 const artW = (a: { grid: string[]; vec?: VecArt }) => a.vec?.w ?? width(a.grid);
 const artH = (a: { grid: string[]; vec?: VecArt }) => a.vec?.h ?? a.grid.length;
 
-export function composeLayers(id: AvatarId, look?: Look): Layer[] {
+/**
+ * 0041: seasonal holiday items are only drawn while their holiday's window is open at `at` (wearableLook()), so a
+ * stale saved outfit never shows them: that slot is simply empty. Pass `at = null` to draw everything (art previews).
+ */
+export function composeLayers(id: AvatarId, lookIn?: Look, at: Date | number | null = Date.now()): Layer[] {
+  const look = at === null ? lookIn : wearableLook(lookIn, at);
   const layers: Layer[] = [];
   const char = GRIDS[id] ? id : 'yak';
   const bg = look?.background ? backgroundGrid(look.background) : null;

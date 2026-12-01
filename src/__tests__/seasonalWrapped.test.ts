@@ -129,7 +129,7 @@ describe('seasonal dates', () => {
     for (const h of SEASONAL) expect(h.about.length).toBeGreaterThan(80);
     expect(holidayById('indigenous_peoples_day')!.learnMore!.url).toBe('https://ncadmin.nc.gov/divisions/american-indian-affairs');
     // the Diya sits beside the character
-    const layers = composeLayers('yak', { accessory: 'diya' });
+    const layers = composeLayers('yak', { accessory: 'diya' }, null); // art check: any date
     expect(layers[1].grid).toBe(ACCESSORY_ART.diya.grid);
   });
   it('what the Wardrobe shows: Limited time / yours to keep / Returns next year', () => {
@@ -191,13 +191,17 @@ describe('seasonal unlocks persist; equip rules (mock, fixed dates)', () => {
     ].sort());
   });
 
-  it('owned items can be worn after the window; unowned ones outside their window are locked', async () => {
+  it('0041: owned items stay in the Collection but can only be worn during their window; unowned ones are locked', async () => {
     asUser('yak001');
     await api.claimSeasonalItems();
-    at('2026-12-15T12:00:00-05:00');
-    expect(await api.myUnlocks()).toEqual(expect.arrayContaining(['cempasuchil_crown', 'papel_picado', 'diya', 'rangoli_diyas']));
     const u = await api.equipLook({ hat: 'cempasuchil_crown', accessory: 'diya', background: 'papel_picado' });
     expect(u.look).toEqual({ hat: 'cempasuchil_crown', accessory: 'diya', background: 'papel_picado' });
+    at('2026-12-15T12:00:00-05:00');
+    expect(await api.myUnlocks()).toEqual(expect.arrayContaining(['cempasuchil_crown', 'papel_picado', 'diya', 'rangoli_diyas']));
+    await expect(api.equipLook({ hat: 'cempasuchil_crown' })).rejects.toMatchObject({
+      code: 'out_of_season', message: 'Día de los Muertos items can be worn Oct 25 – Nov 9. They’ll be back next season!',
+    });
+    expect(await code(api.equipLook({ accessory: 'diya' }))).toBe('out_of_season');
     expect(await code(api.equipLook({ background: 'land_of_longleaf' }))).toBe('locked');
     asUser('alum002'); // never opened the app in a window
     expect(await code(api.equipLook({ accessory: 'harvest_scarf' }))).toBe('locked');
@@ -212,7 +216,7 @@ describe('seasonal unlocks persist; equip rules (mock, fixed dates)', () => {
     expect(claimSeasonalFor(u.id, Date.parse('2026-11-21T12:00:00-05:00'))).toEqual([]);
   });
 
-  it('0031: Three Sisters Garden is claimed in November, kept forever, and wearable by everyone who opened the app', async () => {
+  it('0031: Three Sisters Garden is claimed in November, stays in the Collection, and is wearable in November by everyone who opened the app', async () => {
     at('2026-11-20T12:00:00-05:00');
     asUser('yak001');
     const me = load().users.find((u) => u.handle === 'yak001')!;
@@ -223,11 +227,18 @@ describe('seasonal unlocks persist; equip rules (mock, fixed dates)', () => {
     ]);
     expect(load().notifications.filter((n) => n.userId === me.id && n.kind === 'seasonal').map((n) => n.title))
       .toContain('🌽 New limited-time background for Native American Heritage Month — see what it honors');
+    expect((await api.equipLook({ background: 'three_sisters' })).look).toEqual({ background: 'three_sisters' });
     at('2027-03-01T12:00:00-05:00');
     expect(await api.myUnlocks()).toContain('three_sisters');
+    // 0041: out of season → refused (back next November)
+    expect(await code(api.equipLook({ background: 'three_sisters' }))).toBe('out_of_season');
+    at('2027-11-02T12:00:00-05:00');
     expect((await api.equipLook({ background: 'three_sisters' })).look).toEqual({ background: 'three_sisters' });
-    // someone who never opened the app in November can't wear it
+    // someone who never opened the app in November 2026 got it in November 2027 by opening the app (equip claims first)
     asUser('alum002');
+    expect((await api.equipLook({ background: 'three_sisters' })).look).toEqual({ background: 'three_sisters' });
+    at('2027-03-01T12:00:00-05:00');
+    asUser('alum003');
     expect(await code(api.equipLook({ background: 'three_sisters' }))).toBe('locked');
   });
 

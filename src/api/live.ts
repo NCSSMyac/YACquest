@@ -1912,7 +1912,7 @@ export async function myUnlocks(): Promise<string[]> {
   return res.map((v) => (v && typeof v === 'object' ? str(Object.values(v as AnyRow)[0]) : str(v))).filter(Boolean);
 }
 
-/** equip_look('' clears a slot). Errors: `locked` (not unlocked yet), `look` (unknown item / wrong slot). */
+/** equip_look('' clears a slot). Errors: `locked` (not unlocked yet), `look` (unknown item / wrong slot), 0041 `out_of_season` (seasonal item outside its holiday's window). */
 export async function equipLook(look: Look): Promise<User> {
   const res = one(
     await rpc<AnyRow | AnyRow[] | null>('equip_look', {
@@ -2365,7 +2365,11 @@ export async function claimSeasonalItems(): Promise<SeasonalClaim> {
   const active = Array.isArray(r.active) ? (r.active as AnyRow[]) : [];
   const claimed = strList(r.claimed);
   if (claimed.length) emitChange();
-  return { claimed, active: active.map((a) => ({ holiday: str(a.holiday), endsOn: str(pick(a, 'ends_on')) })) };
+  // 0041: {item id: ['2026-27', …]}; servers without 0041 don't send it.
+  const seasons: Record<string, string[]> = {};
+  if (r.seasons && typeof r.seasons === 'object' && !Array.isArray(r.seasons))
+    for (const [k, v] of Object.entries(r.seasons as AnyRow)) seasons[k] = strList(v).sort();
+  return { claimed, active: active.map((a) => ({ holiday: str(a.holiday), endsOn: str(pick(a, 'ends_on')) })), seasons };
 }
 
 /** eoy_checklist() (staff). */

@@ -817,3 +817,34 @@ Admin → **Team** (chair-only page, so admins never see the card): **Pre-approv
 
 ### Same release, app only: compact Collection
 Wardrobe → ⭐ Collection is grouped by date (`src/lib/collectionBuckets.ts`, tests `src/__tests__/collectionBuckets.test.ts`): **Open now** (open windows + a live limited series, soonest-closing first, cards with a "Closes in N days" chip), **Opening soon** (opens within 30 days, or a teased series; rows with "Opens in N days" + thumbnails), **Coming later this year** and **Past · returns next year** (collapsed header rows with a count and thumbnails; a season runs Jul 1 → Jun 30, New York dates). Rows expand one at a time (items + About). Section/row state lives in `sessionStorage` (`yacquest-collection-ui`). Deep links: `/prize?tab=wardrobe&cat=collection&holiday=<id>` or `&set=<outfit set>` open and expand that group; seasonal notifications and the Home "outfit is here" chip use them; NEW items expand their group. Owned seasonal/limited items also appear in the Hats / Jewelry / Backgrounds tabs (marked "★ Collection"). No database change.
+
+## 0041 — Seasonal items wearable only during their holiday; edition stars
+
+Additive (no downtime): two new tables, new internal functions, and `equip_look`, `claim_seasonal_for`, `claim_seasonal_items`, `enqueue_weekly_report_if_due` re-created with the same signatures. Run AFTER 0040; safe to re-run. **No Edge Function changes.** The app that's live before the new build keeps working: `equip_look` refuses out-of-window seasonal items with a friendly message, and the daily clean-up takes stale ones off.
+
+### Rule
+Seasonal holiday items (`cosmetics.rule_type = 'seasonal'`) can be **worn only while their holiday's window is open** on the America/New_York date (`seasonal_active()`, the same windows as claiming). They stay owned (`seasonal_unlocks` and `unlocks_for()` unchanged). Limited event outfits (`rule_type = 'event'`, 0033), regular and staff items: unchanged.
+
+### Functions
+| function | access | notes |
+|---|---|---|
+| `season_of(date) → text` | internal | Jul 1 – Jun 30: `2026-12-10` → `'2026-27'` (same as `seasonOf()` in `src/lib/seasonal.ts`). |
+| `seasonal_item_wearable(item, at) → boolean` | internal | false only for a seasonal item whose holiday has no window open on `at`'s New York date. |
+| `seasonal_wear_message(item, at) → text` | internal | "Hanukkah items can be worn Nov 30 – Dec 31. They’ll be back next season!" (next window, else the latest). Mirrors `outOfSeasonMessage()`. |
+| `equip_look(hat, accessory, background)` | authenticated | Copy of 0028 + after the `locked` check: seasonal item out of its window → error **`out_of_season`** with that message. |
+| `claim_seasonal_for(user, at)` | internal | Copy of 0035 + one `seasonal_collections` row per open item for `season_of(at)` (even when already owned; no extra notification). Notification body: "Free in Prize → Wardrobe → Collection while it lasts. Yours to keep in your Collection, wearable every year during the holiday. Tap “About this item” to learn what it celebrates." |
+| `claim_seasonal_items() → {claimed, active, seasons}` | authenticated | `seasons`: `{item_id: ['2026-27', …]}` for owned seasonal items (oldest first). Older servers omit it; the app treats that as no stars. |
+| `clear_closed_seasonal_looks(at, force) → {cleared} / {skipped: 'ran_today'}` | internal | Once per New York day (`seasonal_cleanup_runs`, kept 90 days): sets `profiles.hat/accessory/background` to null where they hold a closed seasonal item. Never touches other items; notifies nobody. |
+| `enqueue_weekly_report_if_due()` | service_role / pg_cron | Copy of 0037 + step **0e**: the clean-up, in its own exception block (a failure is a warning, never blocks emails). |
+
+### Tables
+- **`seasonal_collections`** (`user_id` → profiles on delete cascade, `item_id`, `season` `'YYYY-YY'`, `collected_at`; PK `(user_id, item_id, season)`). RLS on, no grants to anon/authenticated. Back-filled from `seasonal_unlocks` (season of `unlocked_at` in New York).
+- **`seasonal_cleanup_runs`** (`day date` PK, `ran_at`, `cleared`). RLS on, no grants.
+
+### App
+- `wearableNow(itemId, at)` / `wearableLook(look, at)` in `src/lib/seasonal.ts`: `composeLayers()` (every avatar and canvas card) and `Avatar`'s label drop out-of-window seasonal items, so a stale saved outfit never shows them, even between daily clean-ups. `composeLayers(id, look, null)` draws everything (art tests).
+- Wardrobe: slot tabs show owned out-of-window seasonal items greyed + "Back Dec 1" (tap → note with the server's sentence); in-window ones "Wear until Dec 31". Collection: closed owned holidays "Yours: wear it again Dec 1 – Dec 31"; Open now "Wear until {date}". The draft never contains out-of-window items.
+- **New this year:** optional `newInSeason: '2027-28'` on `CosmeticDef` (client only). `isNewThisYear()` → gold "NEW THIS YEAR" ribbon on tiles + "N new" chip on the holiday row. No current item has it; the browser demo sets the Kwanzaa accessories to 2026–27 via `DEMO_NEW_IN_SEASON` (api/index.ts, demo backend only).
+- **Edition stars:** `editionStars()` → "★ 26", "★ 26 ★ 27", max 3 then "★×4" under owned holiday tiles; About sheet: "Collected: 2026–27 · 2027–28" (`collectedText()`).
+- Mock mirrors all of it (`seasonalCollections`, `seasonalCleanupDay`, `clearClosedSeasonalLooks` inside the demo's weekly-report tick).
+- Tests: `src/__tests__/seasonalWear0041.test.ts`; DB section "0041" in `supabase/tests/tests.sql` (wrap-around windows, equip in/out, clean-up once a day + hook + failure isolation, second-season rows, back-fill by re-running the migration, permissions).

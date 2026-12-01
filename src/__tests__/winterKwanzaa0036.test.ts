@@ -41,7 +41,7 @@ describe('0036 Kwanzaa accessories', () => {
       const vec = ACCESSORY_ART[id].vec!;
       expect(vec.shapes.length, id).toBeGreaterThan(10);
       for (const ch of CHARS) {
-        const l = composeLayers(ch, { accessory: id, background: 'kinara_glow' });
+        const l = composeLayers(ch, { accessory: id, background: 'kinara_glow' }, null); // art check: any date
         expect(l[0].vec, `${ch} bg`).toBe(backgroundVec('kinara_glow'));
         const acc = l.find((x) => x.vec === vec)!;
         expect(acc, `${ch} ${id}`).toBeTruthy();
@@ -100,15 +100,19 @@ describe('0036 Kwanzaa items: unlock, persist, equip (mock, fixed dates)', () =>
     ]);
   });
 
-  it('owned forever: wearable with the Kinara background after the window; missed → locked', async () => {
+  it('0041: in the Collection forever, wearable only during the window; missed → locked', async () => {
     at('2026-12-27T12:00:00-05:00');
     asUser('yak001');
     await api.claimSeasonalItems();
     for (const acc of KWANZAA_ACC) expect((await api.equipLook({ accessory: acc, background: 'kinara_glow' })).look).toEqual({ accessory: acc, background: 'kinara_glow' });
     at('2027-06-01T12:00:00-04:00');
     expect(await api.myUnlocks()).toEqual(expect.arrayContaining(KWANZAA_ACC));
-    expect((await api.equipLook({ hat: 'holiday_hat', accessory: 'kwanzaa_scarf' })).look).toEqual({ hat: 'holiday_hat', accessory: 'kwanzaa_scarf' });
+    expect(await code(api.equipLook({ hat: 'holiday_hat', accessory: 'kwanzaa_scarf' }))).toBe('out_of_season');
+    await expect(api.equipLook({ accessory: 'kwanzaa_scarf' })).rejects.toMatchObject({ message: 'Kwanzaa items can be worn Dec 1 – Jan 8. They’ll be back next season!' });
     expect(await code(api.equipLook({ hat: 'zawadi' }))).toBe('look'); // wrong slot
+    at('2027-12-02T12:00:00-05:00'); // next winter: wearable again
+    expect((await api.equipLook({ hat: 'holiday_hat', accessory: 'kwanzaa_scarf' })).look).toEqual({ hat: 'holiday_hat', accessory: 'kwanzaa_scarf' });
+    at('2027-06-01T12:00:00-04:00');
     asUser('alum002'); // never opened the app in winter
     for (const acc of KWANZAA_ACC) expect(await code(api.equipLook({ accessory: acc }))).toBe('locked');
   });

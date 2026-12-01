@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import * as api from '../../api';
 import type { SeasonalHoliday } from '../../config';
-import { aboutFor, holidayState, returnsLabel, seasonalItems, shortDate, untilText, type SeasonalState } from '../../lib/seasonal';
+import { aboutFor, backChip, collectedText, editionStars, holidayOfItem, holidayState, isNewThisYear, outOfSeasonMessage, returnsLabel, seasonalItems, shortDate, untilText, wearAgainText, wearUntil, wearableLook, wearableNow, type SeasonalState } from '../../lib/seasonal';
 import { BUCKETS, BUCKET_TITLES, bucketChip, bucketCollection, bucketOf, focusUi, readUi, rowWhen, writeUi, type Bucket, type CollectionEntry, type CollectionUiState, type SeriesTiming } from '../../lib/collectionBuckets';
 import { useAuth } from '../../lib/auth';
 import { badgeById } from '../../lib/badges';
-import { COSMETICS, type CosmeticDef, type UnlockRule } from '../../lib/cosmetics';
+import { COSMETICS, cosmeticById, type CosmeticDef, type UnlockRule } from '../../lib/cosmetics';
 import { errorMessage } from '../../lib/useAsync';
 import { STAFF_COSMETICS, staffRequirementText } from '../../lib/staffRewards';
 import type { CosmeticSlot, Look, StaffRewards } from '../../types';
@@ -48,6 +48,9 @@ const REGULAR = COSMETICS.filter((c) => c.rule.type !== 'seasonal' && c.rule.typ
 /** Seasonal + limited items: OWNED ones also appear in their slot tab (Hats / Jewelry / Backgrounds), after the regular items. */
 const COLLECTIBLES = COSMETICS.filter((c) => c.rule.type === 'seasonal' || c.rule.type === 'event');
 
+/** 0041: item id → seasons it was collected in ('2026-27'), from claim_seasonal_items(). */
+type Seasons = Record<string, string[]>;
+
 const sameLook = (a?: Look, b?: Look) => (a?.hat ?? '') === (b?.hat ?? '') && (a?.accessory ?? '') === (b?.accessory ?? '') && (a?.background ?? '') === (b?.background ?? '');
 
 /** `staff` (0020): the caller's staff rewards — only ever non-null for admins/chairs; adds the Council + Hero sections. */
@@ -61,7 +64,11 @@ export function WardrobePanel({ unlocks, error, staff, initialCat, focus }: {
 }) {
   const { user, refresh } = useAuth();
   const toast = useToast();
-  const [draft, setDraft] = useState<Look>(user?.look ?? {});
+  // 0041: out-of-window seasonal items are never in the draft (a stale saved outfit just drops them).
+  const [draft, setDraft] = useState<Look>(wearableLook(user?.look) ?? {});
+  const [seasons, setSeasons] = useState<Seasons>({});
+  /** 0041: the gentle "can be worn Nov 30 – Dec 31" note under a slot list (after tapping an out-of-window item). */
+  const [note, setNote] = useState<{ itemId: string; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   // 0033: NEW limited items → open on the Limited tab; remember which were new for the NEW tags, then mark them seen.
@@ -85,13 +92,13 @@ export function WardrobePanel({ unlocks, error, staff, initialCat, focus }: {
     if (hasUnseen) markSeen();
   }, [hasUnseen, markSeen]);
   const [about, setAbout] = useState<SeasonalHoliday | null>(null);
-  const saved = user?.look;
+  const saved = wearableLook(user?.look);
   // 0028: opening the Wardrobe claims any seasonal item whose window is open today (the list reloads itself).
   const claimed = useRef(false);
   useEffect(() => {
     if (claimed.current || !user) return;
     claimed.current = true;
-    api.claimSeasonalItems().catch(() => {});
+    api.claimSeasonalItems().then((r) => setSeasons(r.seasons ?? {}), () => {});
   }, [user]);
   useEffect(() => {
     setDraft(saved ?? {});
@@ -104,6 +111,13 @@ export function WardrobePanel({ unlocks, error, staff, initialCat, focus }: {
 
   const toggle = (c: Pick<CosmeticDef, 'id' | 'slot'>) => {
     if (!have.has(c.id)) return;
+    // 0041: an owned seasonal item outside its holiday's window can't be tried on: explain instead.
+    const h = holidayOfItem(c.id);
+    if (h && !wearableNow(c.id)) {
+      setNote({ itemId: c.id, text: outOfSeasonMessage(h) });
+      return;
+    }
+    setNote(null);
     setErr(null);
     setDraft((d) => ({ ...d, [c.slot]: d[c.slot] === c.id ? undefined : c.id }));
   };
@@ -176,26 +190,47 @@ export function WardrobePanel({ unlocks, error, staff, initialCat, focus }: {
         {section && (
           <Panel>
             <div role="radiogroup" aria-label={section.title} className="tile-grid">
-              <Tile selected={!draft[section.slot]} onClick={() => setDraft((d) => ({ ...d, [section.slot]: undefined }))} label="None">
+              <Tile selected={!draft[section.slot]} onClick={() => { setNote(null); setDraft((d) => ({ ...d, [section.slot]: undefined })); }} label="None">
                 <div style={{ width: 44, height: 44, display: 'grid', placeItems: 'center', fontSize: 26, fontWeight: 800, color: 'var(--text-soft)' }} aria-hidden>∅</div>
               </Tile>
               {[...REGULAR.filter((c) => c.slot === section.slot), ...COLLECTIBLES.filter((c) => c.slot === section.slot && have.has(c.id))].map((c) => {
                 const locked = !have.has(c.id);
-                const collectible = c.rule.type === 'seasonal' || c.rule.type === 'event';
+                const h = holidayOfItem(c.id);
+                // 0041: owned seasonal items outside their window: greyed, "Back Dec 1", tap = explanation
+                const away = !locked && !!h && !wearableNow(c.id);
+                const until = !locked && h ? wearUntil(c.id) : null;
+                const hint = locked ? requirementText(c.rule) : away && h ? backChip(h) : until ? `Wear until ${shortDate(until)}` : c.rule.type === 'event' ? '★ Collection' : undefined;
                 return (
-                  <Tile key={c.id} selected={draft[c.slot] === c.id} locked={locked} onClick={() => toggle(c)} label={c.name} hint={locked ? requirementText(c.rule) : collectible ? '★ Collection' : undefined}>
+                  <Tile key={c.id} selected={!away && draft[c.slot] === c.id} locked={locked} away={away} onClick={() => toggle(c)} label={c.name} hint={hint}
+                    isNew={isNewThisYear(c)} stars={h && !locked ? seasons[c.id] : undefined}>
                     <span style={{ position: 'relative', display: 'inline-block', lineHeight: 0 }}>
-                      <CosmeticIcon id={c.id} size={44} campus={user.campus} locked={locked} />
+                      <CosmeticIcon id={c.id} size={44} campus={user.campus} locked={locked || away} />
                       {locked && <LockGlyph />}
                     </span>
                   </Tile>
                 );
               })}
             </div>
+            {note && cosmeticById(note.itemId)?.slot === section.slot && (
+              <div className="wear-note" role="status">
+                <span aria-hidden="true" className="wear-note-icon">🗓️</span>
+                <p>
+                  <b>{cosmeticById(note.itemId)?.name}</b> is safe in your Collection. {note.text}
+                </p>
+                <div className="wear-note-actions">
+                  {holidayOfItem(note.itemId) && (
+                    <button type="button" className="btn small ghost" onClick={() => setAbout(holidayOfItem(note.itemId)!)}>
+                      <span aria-hidden="true">ⓘ </span>About<span className="sr-only"> {holidayOfItem(note.itemId)!.name}</span>
+                    </button>
+                  )}
+                  <button type="button" className="btn small" onClick={() => setNote(null)}>OK</button>
+                </div>
+              </div>
+            )}
           </Panel>
         )}
         {current === 'collection' && (
-          <CollectionSection groups={groups} progress={progress} timing={timing.data ?? {}} focus={focusTarget} have={have} draft={draft} campus={user.campus} fresh={fresh.current} onToggle={toggle} onAbout={setAbout}
+          <CollectionSection groups={groups} progress={progress} timing={timing.data ?? {}} focus={focusTarget} have={have} draft={draft} campus={user.campus} fresh={fresh.current} seasons={seasons} onToggle={toggle} onAbout={setAbout}
             onWearAll={(g) => setDraft((d) => ({ ...d, ...Object.fromEntries(g.items.filter((c) => have.has(c.id)).map((c) => [c.slot, c.id])) }))} />
         )}
         {staff && current === 'council' && (
@@ -222,7 +257,7 @@ export function WardrobePanel({ unlocks, error, staff, initialCat, focus }: {
           />
         )}
       </div>
-      {about && <AboutModal holiday={about} have={have} campus={user.campus} onClose={() => setAbout(null)} />}
+      {about && <AboutModal holiday={about} have={have} campus={user.campus} seasons={seasons} onClose={() => setAbout(null)} />}
     </div>
   );
 }
@@ -231,7 +266,7 @@ export function WardrobePanel({ unlocks, error, staff, initialCat, focus }: {
 
 function StateChip({ st, holiday }: { st: SeasonalState; holiday?: SeasonalHoliday }) {
   if (st.kind === 'available') return <span className="chip seasonal-chip">Limited time!</span>;
-  if (st.kind === 'owned') return <span className="chip neutral">Yours to keep</span>;
+  if (st.kind === 'owned') return <span className="chip neutral">In your Collection</span>;
   return <span className="chip neutral seasonal-returns">{returnsLabel(st, Date.now(), holiday)}</span>;
 }
 
@@ -242,6 +277,8 @@ interface ShelfProps {
   draft: Look;
   campus: Campus;
   fresh: Set<string> | null;
+  /** 0041: edition stars. */
+  seasons: Seasons;
   onToggle: (c: Pick<CosmeticDef, 'id' | 'slot'>) => void;
   onAbout: (h: SeasonalHoliday) => void;
   onWearAll: (g: CollectionGroup) => void;
@@ -342,25 +379,29 @@ function CollectionSection({ groups, progress, timing, focus, ...shelf }: ShelfP
           </section>
         );
       })}
-      <p className="muted seasonal-tip">Limited outfits and seasonal looks are yours to keep. Items you own are also under Hats, Jewelry and Backgrounds. Tip: press and hold an item to read what it honors.</p>
+      <p className="muted seasonal-tip">Limited outfits are yours to keep. Holiday items are yours to keep in your Collection, wearable every year during the holiday. Items you own are also under Hats, Jewelry and Backgrounds. Tip: press and hold an item to read what it honors.</p>
     </div>
   );
 }
 
 /** The wooden shelf of tiles: owned → tap to try on; locked → About (seasonal). */
-function Shelf({ g, have, draft, campus, fresh, onToggle, onAbout, compact }: ShelfProps & { g: CollectionGroup; compact?: boolean }) {
+function Shelf({ g, have, draft, campus, fresh, seasons, onToggle, onAbout, compact }: ShelfProps & { g: CollectionGroup; compact?: boolean }) {
   const st = g.holiday ? holidayState(g.holiday, g.owned > 0) : null;
+  // 0041: owned holiday items outside their window stay on the shelf, greyed with "Back Dec 1"; tap = About.
+  const away = !!g.holiday && st?.kind !== 'available';
   return (
     <div role="group" aria-label={`${g.title} items`} className={`coll-shelf${compact ? ' compact' : ''}`}>
       {g.items.map((c) => {
         const locked = !have.has(c.id);
-        const hint = locked ? (g.kind === 'event' ? 'Event exclusive' : st?.kind === 'available' ? 'Opening…' : 'Locked') : undefined;
+        const out = !locked && away;
+        const hint = locked ? (g.kind === 'event' ? 'Event exclusive' : st?.kind === 'available' ? 'Opening…' : 'Locked') : out && g.holiday ? backChip(g.holiday) : undefined;
         return (
-          <SeasonalTile key={c.id} selected={draft[c.slot] === c.id} locked={locked} label={c.name} hint={hint}
-            onTap={() => (locked ? (g.holiday ? onAbout(g.holiday) : undefined) : onToggle(c))} onLongPress={() => g.holiday && onAbout(g.holiday)}
+          <SeasonalTile key={c.id} selected={!out && draft[c.slot] === c.id} locked={locked} away={out} label={c.name} hint={hint}
+            isNew={isNewThisYear(c)} stars={g.holiday && !locked ? seasons[c.id] : undefined}
+            onTap={() => (locked || out ? (g.holiday ? onAbout(g.holiday) : undefined) : onToggle(c))} onLongPress={() => g.holiday && onAbout(g.holiday)}
             lockedNote={g.holiday ? ' (opens About this item)' : ' (locked: event exclusive)'}>
             <span aria-hidden="true" style={{ position: 'relative', display: 'inline-block', lineHeight: 0 }}>
-              <CosmeticIcon id={c.id} size={compact ? 36 : 44} campus={campus} locked={locked} />
+              <CosmeticIcon id={c.id} size={compact ? 36 : 44} campus={campus} locked={locked || out} />
               {locked && <LockGlyph />}
               {!locked && fresh?.has(c.id) && <span className="new-dot tile" aria-hidden="true">NEW</span>}
             </span>
@@ -369,6 +410,28 @@ function Shelf({ g, have, draft, campus, fresh, onToggle, onAbout, compact }: Sh
       })}
     </div>
   );
+}
+
+/** 0041: tiny gold edition stars ("★ 26", "★ 26 ★ 27", "★×4") under an owned holiday item. */
+function EditionStars({ seasons }: { seasons?: string[] }) {
+  const text = editionStars(seasons);
+  if (!text) return null;
+  return (
+    <span className="ed-stars">
+      <span aria-hidden="true">{text}</span>
+      <span className="sr-only">{collectedText(seasons)}</span>
+    </span>
+  );
+}
+
+/** 0041: gold "NEW THIS YEAR" ribbon on a tile (items whose newInSeason is this season). */
+function NewRibbon() {
+  return <span className="new-year-ribbon">NEW THIS YEAR</span>;
+}
+
+/** 0041: "1 new" next to a holiday's name. */
+function NewCount({ n }: { n?: number }) {
+  return n ? <span className="chip new-count">{n} new</span> : null;
 }
 
 function AboutButton({ h, onAbout }: { h: SeasonalHoliday; onAbout: (h: SeasonalHoliday) => void }) {
@@ -392,7 +455,9 @@ function OpenCard({ entry, flash, flat, ...shelf }: ShelfProps & { entry: Collec
         <h3 className="coll-title">
           <span aria-hidden="true">{g.emoji} </span>{g.kind === 'event' ? g.set?.name ?? g.title : g.title}
           <span className="coll-mini-count" aria-label={`, ${g.owned} of ${g.total} collected`}> {g.owned}/{g.total}</span>
+          {g.kind === 'seasonal' && info.window && <span className="coll-wear-until">Wear until {shortDate(info.window[1])}</span>}
         </h3>
+        <NewCount n={g.newCount} />
         {chip && <span className={`chip coll-close ${info.days <= 3 ? 'seasonal-chip urgent' : 'seasonal-chip'}`} title={g.kind === 'seasonal' ? rowWhen(info) : undefined}>{chip}</span>}
         {g.holiday ? (
           <button type="button" className="coll-info seasonal-about-btn" onClick={() => shelf.onAbout(g.holiday!)} data-holiday={g.holiday.id}>
@@ -419,14 +484,15 @@ function OpenCard({ entry, flash, flat, ...shelf }: ShelfProps & { entry: Collec
 function HolidayRow({ entry, expanded, flash, onExpand, ...shelf }: ShelfProps & { entry: CollectionEntry; expanded: boolean; flash: boolean; onExpand: () => void }) {
   const { group: g, info } = entry;
   const chip = bucketChip(info);
-  const when = rowWhen(info, g.kind);
+  // 0041: an owned holiday that's closed: "Yours: wear it again Nov 30 – Dec 31".
+  const when = g.holiday && g.owned > 0 ? wearAgainText(g.holiday) : rowWhen(info, g.kind);
   const bodyId = `coll-body-${g.key.replace(/[^a-z0-9_-]/gi, '-')}`;
   return (
     <li className={`coll-row ${info.bucket}${expanded ? ' expanded' : ''}${flash ? ' coll-flash' : ''}`} id={`coll-${g.key}`}>
       <button type="button" className="coll-row-head" aria-expanded={expanded} aria-controls={bodyId} onClick={onExpand}>
         <span className="coll-row-emoji" aria-hidden="true">{g.emoji}</span>
         <span className="coll-row-text">
-          <span className="coll-row-name">{g.kind === 'event' ? `${g.set?.edition ?? g.title}` : g.title}</span>
+          <span className="coll-row-name">{g.kind === 'event' ? `${g.set?.edition ?? g.title}` : g.title}<NewCount n={g.newCount} /></span>
           <span className="coll-row-when">{info.bucket === 'soon' && chip ? <span className="chip seasonal-chip">{chip}</span> : null}<span>{when}</span></span>
         </span>
         {info.bucket === 'soon' && (
@@ -453,9 +519,13 @@ function HolidayRow({ entry, expanded, flash, onExpand, ...shelf }: ShelfProps &
 }
 
 /** Tap = try on (or About when locked); press and hold = About this item. */
-function SeasonalTile({ selected, locked, label, hint, onTap, onLongPress, children, lockedNote = ' (opens About this item)' }: {
+function SeasonalTile({ selected, locked, away, isNew, stars, label, hint, onTap, onLongPress, children, lockedNote = ' (opens About this item)' }: {
   selected: boolean;
   locked: boolean;
+  /** 0041: owned, but its holiday's window is closed (greyed, "Back Dec 1", tap = About). */
+  away?: boolean;
+  isNew?: boolean;
+  stars?: string[];
   label: string;
   hint?: string;
   onTap: () => void;
@@ -472,8 +542,8 @@ function SeasonalTile({ selected, locked, label, hint, onTap, onLongPress, child
   return (
     <button
       type="button"
-      aria-pressed={locked ? undefined : selected}
-      className={`panel flat seasonal-tile${selected ? ' selected' : ''}${locked ? ' locked' : ''}`}
+      aria-pressed={locked || away ? undefined : selected}
+      className={`panel flat seasonal-tile${selected ? ' selected' : ''}${locked ? ' locked' : ''}${away ? ' away' : ''}${isNew ? ' is-new' : ''}`}
       onPointerDown={() => {
         longPressed.current = false;
         clear();
@@ -494,28 +564,38 @@ function SeasonalTile({ selected, locked, label, hint, onTap, onLongPress, child
         onTap();
       }}
     >
+      {isNew && <NewRibbon />}
       {children}
       <span className="seasonal-tile-name">{label}</span>
-      {hint && <span className="muted seasonal-tile-hint">{hint}</span>}
+      <EditionStars seasons={stars} />
+      {hint && <span className={away ? 'chip back-chip' : 'muted seasonal-tile-hint'}>{hint}</span>}
       {locked && <span className="sr-only">{lockedNote}</span>}
+      {away && <span className="sr-only"> (in your Collection; can’t be worn until then, opens About this item)</span>}
     </button>
   );
 }
 
-function AboutModal({ holiday, have, campus, onClose }: { holiday: SeasonalHoliday; have: Set<string>; campus: Parameters<typeof CosmeticIcon>[0]['campus']; onClose: () => void }) {
+function AboutModal({ holiday, have, campus, seasons, onClose }: { holiday: SeasonalHoliday; have: Set<string>; campus: Parameters<typeof CosmeticIcon>[0]['campus']; seasons: Seasons; onClose: () => void }) {
   const items = seasonalItems(holiday.id);
   const owned = items.some((c) => have.has(c.id));
   const st = holidayState(holiday, owned);
+  // 0041: "Collected: 2026–27 · 2027–28": one line when every owned item has the same seasons, else one per item.
+  const ownedItems = items.filter((c) => have.has(c.id) && seasons[c.id]?.length);
+  const keys = new Set(ownedItems.map((c) => [...seasons[c.id]].sort().join(',')));
   return (
     <Modal open onClose={onClose} title={`About this item: ${holiday.name}`}>
       <div className="stack seasonal-about">
         <div className="seasonal-about-art">
           {items.map((c) => (
             <figure key={c.id}>
-              <CosmeticIcon id={c.id} size={96} campus={campus} locked={!have.has(c.id) && st.kind === 'returns'} />
+              <span className="about-art-wrap">
+                {isNewThisYear(c) && <NewRibbon />}
+                <CosmeticIcon id={c.id} size={96} campus={campus} locked={!have.has(c.id) && st.kind === 'returns'} />
+              </span>
               <figcaption>
                 <b>{c.name}</b>
                 <span className="muted">{c.slot === 'hat' ? 'Hat' : c.slot === 'accessory' ? 'Accessory' : 'Background'}</span>
+                {have.has(c.id) && <EditionStars seasons={seasons[c.id]} />}
               </figcaption>
             </figure>
           ))}
@@ -524,6 +604,17 @@ function AboutModal({ holiday, have, campus, onClose }: { holiday: SeasonalHolid
           <span className="chip t1">{holiday.emoji} {holiday.name}</span>
           <StateChip st={st} holiday={holiday} />
         </div>
+        {ownedItems.length > 0 && (
+          keys.size === 1 ? (
+            <p className="ed-collected"><span aria-hidden="true" className="ed-collected-star">★</span> {collectedText(seasons[ownedItems[0].id])}</p>
+          ) : (
+            <ul className="ed-collected-list">
+              {ownedItems.map((c) => (
+                <li key={c.id} className="ed-collected"><span aria-hidden="true" className="ed-collected-star">★</span> <b>{c.name}</b> · {collectedText(seasons[c.id])}</li>
+              ))}
+            </ul>
+          )
+        )}
         <p className="seasonal-about-text">{aboutFor(holiday)}</p>
         {holiday.itemAbout && (
           <ul className="seasonal-item-about">
@@ -545,7 +636,7 @@ function AboutModal({ holiday, have, campus, onClose }: { holiday: SeasonalHolid
           </a>
         ))}
         <p className="muted seasonal-about-fine">
-          {st.kind === 'available' ? `${untilText(st.endsOn, st.daysLeft)}. Free for everyone, and yours to keep.` : st.kind === 'owned' ? 'You have this one. Wear it any time.' : returnsLabel(st, Date.now(), holiday) === 'Coming soon' && st.kind === 'returns' && st.next ? `Not here yet: free for everyone from ${shortDate(st.next[0])} to ${shortDate(st.next[1])}.` : `Not available right now. It returns next ${holiday.season === 'winter' ? 'winter' : 'year'}.`}
+          {st.kind === 'available' ? `${untilText(st.endsOn, st.daysLeft)}. Free for everyone. Yours to keep in your Collection, wearable every year during the holiday.` : st.kind === 'owned' ? `It’s in your Collection. ${outOfSeasonMessage(holiday)}` : returnsLabel(st, Date.now(), holiday) === 'Coming soon' && st.kind === 'returns' && st.next ? `Not here yet: free for everyone from ${shortDate(st.next[0])} to ${shortDate(st.next[1])}.` : `Not available right now. It returns next ${holiday.season === 'winter' ? 'winter' : 'year'}.`}
         </p>
         <button type="button" className="btn" onClick={onClose}>Close</button>
       </div>
@@ -584,34 +675,49 @@ function StaffSection({ title, note, items, have, draft, campus, onToggle, gold 
   );
 }
 
-function Tile({ selected, locked, onClick, label, hint, children }: { selected: boolean; locked?: boolean; onClick: () => void; label: string; hint?: string; children: React.ReactNode }) {
+function Tile({ selected, locked, away, isNew, stars, onClick, label, hint, children }: {
+  selected: boolean;
+  locked?: boolean;
+  /** 0041: owned seasonal item outside its holiday's window: greyed with "Back Dec 1"; tapping explains. */
+  away?: boolean;
+  isNew?: boolean;
+  stars?: string[];
+  onClick: () => void;
+  label: string;
+  hint?: string;
+  children: React.ReactNode;
+}) {
+  const starText = collectedText(stars);
   return (
     <button
       type="button"
       role="radio"
       aria-checked={selected}
-      aria-disabled={locked || undefined}
-      aria-label={locked ? `${label} (locked: ${hint})` : label}
+      aria-disabled={locked || away || undefined}
+      aria-label={locked ? `${label} (locked: ${hint})` : away ? `${label} (in your Collection, can’t be worn right now: ${hint})${starText ? `. ${starText}` : ''}` : `${label}${hint ? ` (${hint})` : ''}${isNew ? ', new this year' : ''}${starText ? `. ${starText}` : ''}`}
       onClick={onClick}
-      className="panel flat"
+      className={`panel flat wd-tile${away ? ' away' : ''}${isNew ? ' is-new' : ''}`}
       style={{
+        position: 'relative',
         margin: 0,
         padding: '8px 4px',
-        cursor: locked ? 'not-allowed' : 'pointer',
+        cursor: locked ? 'not-allowed' : away ? 'help' : 'pointer',
         textAlign: 'center',
         minWidth: 0,
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
         gap: 4,
-        background: selected ? 'var(--gold-300)' : locked ? 'repeating-linear-gradient(45deg, rgba(11,42,91,0.05) 0 6px, transparent 6px 12px), var(--surface)' : 'var(--surface)',
+        background: selected ? 'var(--gold-300)' : locked || away ? 'repeating-linear-gradient(45deg, rgba(11,42,91,0.05) 0 6px, transparent 6px 12px), var(--surface)' : 'var(--surface)',
         color: selected ? 'var(--navy-900)' : 'var(--text)',
         boxShadow: selected ? '0 0 0 2px var(--gold-500)' : undefined,
       }}
     >
+      {isNew && <NewRibbon />}
       {children}
       <span style={{ fontSize: 12, fontWeight: 800, lineHeight: 1.2, opacity: locked ? 0.7 : 1 }}>{label}</span>
-      {hint && <span className="muted" style={{ fontSize: 11, lineHeight: 1.2 }}>{hint}</span>}
+      {stars && editionStars(stars) && <span className="ed-stars" aria-hidden="true">{editionStars(stars)}</span>}
+      {hint && (away ? <span className="chip back-chip" aria-hidden="true">{hint}</span> : <span className="muted" style={{ fontSize: 11, lineHeight: 1.2 }} aria-hidden="true">{hint}</span>)}
     </button>
   );
 }

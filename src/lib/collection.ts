@@ -6,7 +6,7 @@
 import type { SeasonalHoliday } from '../config';
 import { COSMETICS, type CosmeticDef } from './cosmetics';
 import { OUTFIT_SETS, campaignLabels, type OutfitSet } from './rewardEvents';
-import { aboutFor, returnsLabel, seasonLabel, seasonalItems, seasonalOrder, shortDate } from './seasonal';
+import { aboutFor, newThisYearCount, returnsLabel, seasonLabel, seasonalItems, seasonalOrder, shortDate, wearAgainText } from './seasonal';
 import type { RewardCampaign } from '../types';
 
 export type CollectionState = 'available' | 'owned' | 'returns' | 'exclusive';
@@ -19,7 +19,10 @@ export interface CollectionGroup {
   title: string;
   emoji: string;
   about: string;
-  /** "Available until Nov 30" · "Returns next year" · "Coming soon" · "Event exclusive" · "Yours to keep" */
+  /**
+   * "Available until Nov 30" · "Returns next year" · "Coming soon" · "Event exclusive" · "Yours to keep" (limited
+   * outfits) · 0041 "Yours: wear it again Nov 30 – Dec 31" (owned holiday items outside their window).
+   */
   availability: string;
   state: CollectionState;
   items: CosmeticDef[];
@@ -29,6 +32,8 @@ export interface CollectionGroup {
   set?: OutfitSet;
   /** 0035: "Winter 2026–27" for winter holidays. */
   season?: string;
+  /** 0041: items whose newInSeason is the current season ("1 new"). */
+  newCount?: number;
 }
 
 const eventItems = (set: OutfitSet) => COSMETICS.filter((c) => c.rule.type === 'event' && c.rule.id === set.id);
@@ -51,15 +56,16 @@ export function collectionGroups(have: ReadonlySet<string>, campaigns: readonly 
       owned,
       total: items.length,
       set,
+      newCount: newThisYearCount(items, at),
     };
   });
   const seasonal: CollectionGroup[] = seasonalOrder((h) => seasonalItems(h.id).some((c) => have.has(c.id)), at).map(({ h, st }) => {
     const items = seasonalItems(h.id);
     const owned = items.filter((c) => have.has(c.id)).length;
     const availability =
-      st.kind === 'available' ? `Available until ${shortDate(st.endsOn)}` : st.kind === 'owned' ? 'Yours to keep' : st.next && returnsLabel(st, at, h) === 'Coming soon' ? `Arrives ${shortDate(st.next[0])}` : returnsLabel(st, at, h);
+      st.kind === 'available' ? `Available until ${shortDate(st.endsOn)}` : st.kind === 'owned' ? wearAgainText(h, at) : st.next && returnsLabel(st, at, h) === 'Coming soon' ? `Arrives ${shortDate(st.next[0])}` : returnsLabel(st, at, h);
     const season = seasonLabel(h, at) || undefined;
-    return { key: `seasonal:${h.id}`, kind: 'seasonal' as const, title: h.name, emoji: h.emoji, about: aboutFor(h, at), availability, state: st.kind, items, owned, total: items.length, holiday: h, season };
+    return { key: `seasonal:${h.id}`, kind: 'seasonal' as const, title: h.name, emoji: h.emoji, about: aboutFor(h, at), availability, state: st.kind, items, owned, total: items.length, holiday: h, season, newCount: newThisYearCount(items, at) };
   });
   return [...events, ...seasonal];
 }
