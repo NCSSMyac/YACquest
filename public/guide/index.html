@@ -1,0 +1,1460 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>YACquest Admin Guide</title>
+<meta name="description" content="How to run YACquest: events, points, reviews, emails, prizes, the wardrobe, and fixes for common problems. For YAC admins and YACquest Chairs.">
+<meta name="theme-color" content="#1b2340">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="yak.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/silkscreen-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="guide.css">
+<script>
+  // /guide without the trailing slash would break relative paths: add it.
+  if (/\/guide$/.test(location.pathname)) location.replace(location.pathname + '/' + location.search + location.hash);
+  // Apply the saved light/dark choice before first paint.
+  try { var t = localStorage.getItem('yacquest-guide-theme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+</script>
+<script src="guide.js" defer></script>
+</head>
+<body id="top">
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="#top">
+      <img src="yak.svg" alt="" width="36" height="36">
+      <span class="brand-text">YACquest<small>Admin Guide</small></span>
+    </a>
+    <form class="search" role="search" action="#">
+      <label for="q" class="sr-only">Search the guide and the problem list</label>
+      <svg class="search-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 2a6 6 0 0 1 4.8 9.6l4.3 4.3-1.4 1.4-4.3-4.3A6 6 0 1 1 8 2zm0 2a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></svg>
+      <input id="q" type="search" placeholder="Search the guide…" autocomplete="off" spellcheck="false" enterkeyhint="search">
+      <button type="button" id="q-clear" class="search-clear" aria-label="Clear search" hidden>×</button>
+    </form>
+    <button type="button" id="menu-btn" class="icon-btn menu-btn" aria-expanded="false" aria-controls="toc">
+      <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><path fill="currentColor" d="M2 4h16v2H2zm0 5h16v2H2zm0 5h16v2H2z"/></svg>Sections
+    </button>
+    <button type="button" id="theme-btn" class="icon-btn theme-btn" aria-pressed="false" aria-label="Dark mode">
+      <svg class="sun" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M9 0h2v3H9zM9 17h2v3H9zM0 9h3v2H0zM17 9h3v2h-3zM3 2l2 2-1.4 1.4-2-2zM16.4 14.6l2 2-1.4 1.4-2-2zM2 16.4l2-2 1.4 1.4-2 2zM14.6 3.6l2-2L18 3l-2 2zM10 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10z"/></svg>
+      <svg class="moon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 1a8 8 0 1 0 7 11.5A7 7 0 0 1 12 1z"/></svg>
+    </button>
+  </div>
+</header>
+
+<div class="layout">
+<nav id="toc" class="toc" aria-label="Guide sections">
+  <p class="toc-h">Start here</p>
+  <ol>
+    <li data-for="home"><a href="#home"><span class="toc-emoji" aria-hidden="true">🏠</span>Two ways in</a></li>
+    <li data-for="problems"><a href="#problems"><span class="toc-emoji" aria-hidden="true">🛟</span>Something’s wrong?</a></li>
+  </ol>
+  <p class="toc-h">The guide</p>
+  <ol>
+    <li data-for="quick-start"><a href="#quick-start"><span class="toc-emoji" aria-hidden="true">🚀</span>Quick start for new admins</a></li>
+    <li data-for="roles"><a href="#roles"><span class="toc-emoji" aria-hidden="true">🔑</span>Roles and the team</a></li>
+    <li data-for="points"><a href="#points"><span class="toc-emoji" aria-hidden="true">🪙</span>Points in one minute</a></li>
+    <li data-for="events"><a href="#events"><span class="toc-emoji" aria-hidden="true">📅</span>Running an event</a></li>
+    <li data-for="brew-and-quest"><a href="#brew-and-quest"><span class="toc-emoji" aria-hidden="true">☕</span>Brew &amp; Quest</a></li>
+    <li data-for="campaigns"><a href="#campaigns"><span class="toc-emoji" aria-hidden="true">🎁</span>Campaigns, recap and promo</a></li>
+    <li data-for="review"><a href="#review"><span class="toc-emoji" aria-hidden="true">✅</span>Reviewing proof</a></li>
+    <li data-for="adjust-points"><a href="#adjust-points"><span class="toc-emoji" aria-hidden="true">➕</span>Adding or removing points</a></li>
+    <li data-for="prizes"><a href="#prizes"><span class="toc-emoji" aria-hidden="true">🏆</span>Prizes and winners</a></li>
+    <li data-for="automatic"><a href="#automatic"><span class="toc-emoji" aria-hidden="true">⏱️</span>Things that happen on their own</a></li>
+    <li data-for="stats"><a href="#stats"><span class="toc-emoji" aria-hidden="true">📊</span>Stats</a></li>
+    <li data-for="messages"><a href="#messages"><span class="toc-emoji" aria-hidden="true">📣</span>Announcements and feedback</a></li>
+    <li data-for="emails"><a href="#emails"><span class="toc-emoji" aria-hidden="true">✉️</span>Emails</a></li>
+    <li data-for="wardrobe"><a href="#wardrobe"><span class="toc-emoji" aria-hidden="true">👕</span>Wardrobe, Collection and holidays</a></li>
+    <li data-for="fun"><a href="#fun"><span class="toc-emoji" aria-hidden="true">🎉</span>The fun parts</a></li>
+    <li data-for="participant-faq"><a href="#participant-faq"><span class="toc-emoji" aria-hidden="true">💬</span>Questions from participants</a></li>
+    <li data-for="technical"><a href="#technical"><span class="toc-emoji" aria-hidden="true">🛠️</span>Updates and deploys</a></li>
+  </ol>
+</nav>
+
+<main id="main" tabindex="-1">
+<p id="search-status" class="sr-only" role="status" aria-live="polite"></p>
+
+<!-- ═════════════════════════ HOME ═════════════════════════ -->
+<section id="home" class="hero" aria-labelledby="home-t">
+  <h1 id="home-t">YACquest Admin Guide</h1>
+  <p class="lead">For YAC admins and YACquest Chairs: how to run YACquest, and what to do when something looks wrong.</p>
+  <div class="ways">
+    <a class="way fix" href="#problems">
+      <span class="way-emoji" aria-hidden="true">🛟</span>
+      <span class="way-title">Something’s wrong? Start here</span>
+      <span class="way-text">Pick the problem you’re seeing and get the cause, the fix step by step, and how to check it worked.</span>
+      <span class="way-go">See common problems →</span>
+    </a>
+    <a class="way" href="#quick-start">
+      <span class="way-emoji" aria-hidden="true">📖</span>
+      <span class="way-title">Browse the guide by section</span>
+      <span class="way-text">Everything an admin does, from running an event to emails, prizes and the wardrobe.</span>
+      <span class="way-go">Start with the quick start →</span>
+    </a>
+  </div>
+  <p class="public-note">The app lives at <a href="../">ncssmyac.github.io/YACquest</a>. Admin tools are under the <b>Admin</b> tab, which only admins and YACquest Chairs see. Throughout this guide, tags show who can do a step:</p>
+  <ul class="legend">
+    <li><span class="who admin">Admin</span> any admin or Chair</li>
+    <li><span class="who chair">Chair</span> YACquest Chair login only</li>
+    <li><span class="who supa">Supabase</span> needs the Supabase dashboard (Chairs)</li>
+  </ul>
+  <p class="public-note">This page is public. It never contains passwords, keys, event passwords, café secret words or anyone’s personal details. Find those in the app or the YAC password manager.</p>
+</section>
+
+<!-- ═════════════════════════ PROBLEMS ═════════════════════════ -->
+<section id="problems" class="problems" aria-labelledby="problems-t">
+  <h2 id="problems-t">🛟 Something’s wrong? Start here</h2>
+  <p class="problems-intro">Pick the question closest to what you’re seeing. Use the chips to narrow it down by area, or type in the search box at the top.</p>
+  <ul id="chips" class="chips" aria-label="Filter problems by area"></ul>
+  <p id="problem-status" class="status" aria-live="polite"></p>
+  <ul id="qgrid" class="qgrid" aria-label="Common problems"></ul>
+  <p id="qgrid-empty" class="empty" hidden>No problem matches that. Try a shorter word, pick “All”, or look through the guide sections below.</p>
+
+  <div class="cards">
+
+  <!-- ───── Emails ───── -->
+  <article class="problem" id="fix-emails-not-sending" data-area="emails" data-emoji="📭" aria-labelledby="fix-emails-not-sending-t">
+    <h3 id="fix-emails-not-sending-t">Emails aren’t going out</h3>
+    <h4>What you’re seeing</h4>
+    <p>A test email never arrives, new members say they got no confirmation email, the <b>Email delivery log</b> shows emails stuck as queued or <b>failed</b>, or the Admin dashboard shows a red box: “Emails aren’t going out properly”.</p>
+    <h4>Why it happens</h4>
+    <p>The app doesn’t send email itself. Every 10 minutes a Supabase <b>Cron</b> job runs the <code>send-emails</code> Edge Function, which logs in to the YAC Gmail with an <b>app password</b> and sends what’s waiting. Nothing goes out if the cron job is off or failing, if Google stopped accepting the app password (for example after the Gmail password changed or 2-Step Verification was turned off), or if the function was deleted. Separately, YACquest never sends more than 450 emails in 24 hours, so big announcements can wait for the next day.</p>
+    <h4>Who/what is affected</h4>
+    <p>Every email: confirmation emails, event reminders and follow-ups, announcements, Wrapped, the weekly report and prize alerts. Everything still shows up in the app.</p>
+    <h4>How to fix it</h4>
+    <ol class="fix-steps">
+      <li><span class="who admin">Admin</span> Read the red or amber box on the Admin dashboard. Each problem has a “What to do” line. If you aren’t a Chair, screenshot it and send it to a YACquest Chair.</li>
+      <li><span class="who chair">Chair</span> Open <span class="path">Admin → System → Email sending</span>. Check the health line (“Email health: … · last run N min ago”) and “Today: X / 450 sent”.</li>
+      <li><span class="who supa">Supabase</span> If the last run was more than about 20 minutes ago: <span class="path">Integrations → Cron</span>. The <code>send-emails</code> job must be enabled, run every 10 minutes (<code>*/10 * * * *</code>) and show successful recent runs.</li>
+      <li><span class="who supa">Supabase</span> If it says “Gmail rejected the login”: in the YAC Gmail’s Google Account go to <span class="path">Security → App passwords</span>, make a new app password, and paste it into <span class="path">Edge Functions → Secrets → SMTP_PASS</span>. Then press <b>Retry</b> on the failed emails in <span class="path">Admin → System → Email delivery log</span>.</li>
+      <li><span class="who supa">Supabase</span> If runs happen but send nothing: open <span class="path">Edge Functions → send-emails → Logs</span> and the delivery log’s error text. A missing function means it has to be deployed again (see <a href="#edge-functions">Edge Functions</a>).</li>
+      <li>If only today’s budget is the problem (“Today’s email budget is 9x% used”), wait. Prize alerts and reminders still go first; announcements catch up as older emails leave the 24-hour window.</li>
+    </ol>
+    <h4>How to check it’s fixed</h4>
+    <p><span class="path">Admin → System → Send test email to me</span>. It should arrive within about 10 minutes (check Spam) and show as <b>sent</b> in the delivery log. The dashboard box disappears within a minute of the next good run.</p>
+    <h4>Related</h4>
+    <ul class="related"><li><a href="#email-health">Email health banner</a></li><li><a href="#email-budget">Daily budget</a></li><li><a href="#edge-functions">Edge Functions</a></li></ul>
+  </article>
+
+  <article class="problem" id="fix-opens-clicks-zero" data-area="emails" data-emoji="📉" aria-labelledby="fix-opens-clicks-zero-t">
+    <h3 id="fix-opens-clicks-zero-t">Opens or clicks show 0 in Email stats</h3>
+    <h4>What you’re seeing</h4>
+    <p>Email stats show emails <b>sent</b> but 0 opened and 0 clicked, or the amber box says “Open/click tracking may be down — check the email-track function”. Sometimes links in emails lead to an error page.</p>
+    <h4>Why it happens</h4>
+    <p>Opens and clicks are recorded by a second, public Edge Function that must be named exactly <code>email-track</code>. Every link in a member email goes through it. If it isn’t deployed, has another name (<code>email_track</code>, <code>emailtrack</code>…), or has <b>Verify JWT</b> turned on, email apps get an error and nothing is counted. Opens are approximate anyway: Gmail caches images (one open per person is all it sees), Apple Mail preloads them (counts as opened even if unread), and some apps block images (never counted). Clicks are reliable.</p>
+    <h4>Who/what is affected</h4>
+    <p>Stats only, unless the function is missing: then clicks on links inside member emails (announcements, reminders, follow-ups, Wrapped) fail too. Confirmation emails, password resets and staff emails are never tracked, so they still work.</p>
+    <h4>How to fix it</h4>
+    <ol class="fix-steps">
+      <li><span class="who supa">Supabase</span> Open <span class="path">Edge Functions</span>. There must be a function named exactly <code>email-track</code>.</li>
+      <li><span class="who supa">Supabase</span> Open it → <b>Details</b> (or Settings) → turn <b>Verify JWT</b> / “Enforce JWT verification” <b>OFF</b> → Save. Email apps open these links without logging in, so it must be off.</li>
+      <li><span class="who supa">Supabase</span> If it’s missing or misnamed: <span class="path">Deploy a new function → Via Editor</span>, name it <code>email-track</code>, paste all of <code>supabase/functions/email-track/index.ts</code> from the repo, Deploy, then turn Verify JWT off as above. Don’t rename the old one; delete it once the new one works.</li>
+    </ol>
+    <h4>How to check it’s fixed</h4>
+    <p>Send yourself an announcement by email (<span class="path">Announce → One person</span>), wait for it (10-minute hold plus the next run), open it and click a link. In <span class="path">Admin → Stats → Email → Details</span>, that email shows your open and click. The amber box clears once opens come in again.</p>
+    <h4>Related</h4>
+    <ul class="related"><li><a href="#email-stats">Email stats and tracking</a></li><li><a href="#edge-functions">Edge Functions</a></li><li><a href="#email-health">Email health banner</a></li></ul>
+  </article>
+
+  <article class="problem" id="fix-confirm-email-missing" data-area="accounts" data-emoji="📨" aria-labelledby="fix-confirm-email-missing-t">
+    <h3 id="fix-confirm-email-missing-t">Someone didn’t get their confirmation email, or it went to spam</h3>
+    <h4>What you’re seeing</h4>
+    <p>A new member says they never got “Confirm your YACquest email”. They still see the red bar, and <span class="path">Admin → Players</span> shows an <b>Unverified</b> chip next to them.</p>
+    <h4>Why it happens</h4>
+    <p>With <b>quick start</b>, people are in the app the moment they sign up. YACquest then sends its own confirmation email with the next 10-minute run. New senders on free Gmail often land in <b>Spam</b> or <b>Promotions</b>. Other causes: a typo in the address, or the resend limit (3 per person per hour, and at most 150 confirmation emails an hour overall during a sign-up rush).</p>
+    <h4>Who/what is affected</h4>
+    <p>Only that person. They can play, check in and earn points, but until they confirm they can’t hold a prize spot, can’t be made admin, and get no announcement, reminder, follow-up or Wrapped emails.</p>
+    <h4>How to fix it</h4>
+    <ol class="fix-steps">
+      <li><span class="who anyone">Them</span> Wait 10 minutes, then search the inbox, Spam and Promotions for “YACquest”.</li>
+      <li><span class="who anyone">Them</span> Tap <b>Resend email</b> in the red bar (“Sent! Check spam too”). More than 3 in an hour gives “You can resend 3 times an hour…”.</li>
+      <li><span class="who anyone">Them</span> Mark it <b>Not spam</b> and add the sender to contacts, so later emails land in the inbox.</li>
+      <li><span class="who chair">Chair</span> <span class="who supa">Supabase</span> Wrong address? They tap <b>Wrong email?</b> and email a Chair from the right address. Fix it in <span class="path">Authentication → Users</span>.</li>
+      <li><span class="who chair">Chair</span> <span class="who supa">Supabase</span> Truly stuck: <span class="path">Authentication → Users → the person → Confirm user</span>. That confirms them in YACquest too.</li>
+      <li>If nobody is getting confirmation emails, it’s a sending problem: see <a href="#fix-emails-not-sending">Emails aren’t going out</a>.</li>
+    </ol>
+    <h4>How to check it’s fixed</h4>
+    <p>The link opens “Email confirmed!”. After a refresh the red bar is gone, and the Unverified chip disappears in Admin → Players.</p>
+    <h4>Related</h4>
+    <ul class="related"><li><a href="#verify-bar">Quick start and the red bar</a></li><li><a href="#spam">Landing in spam</a></li></ul>
+  </article>
+
+  <article class="problem" id="fix-red-bar" data-area="accounts" data-emoji="🟥" aria-labelledby="fix-red-bar-t">
+    <h3 id="fix-red-bar-t">The red “confirm your email” bar won’t go away</h3>
+    <h4>What you’re seeing</h4>
+    <p>“⚠️ Confirm your email to keep your points &amp; prize spot. Check your Spam/Promotions folder for an email from YACquest.” at the top of every screen, from day 3 with “(day N)”.</p>
+    <h4>Why it happens</h4>
+    <p>The account isn’t confirmed in YACquest yet. The × only hides the bar until the next page. The link in the email works once and for 7 days. If someone confirmed on another device, the open app may need a refresh.</p>
+    <h4>Who/what is affected</h4>
+    <p>Only that person (staff too: the bar shows on admin screens). Check-ins keep working; the bar steps aside on the Coffee Pass and the reward reveal.</p>
+    <h4>How to fix it</h4>
+    <ol class="fix-steps">
+      <li><span class="who anyone">Them</span> Open the newest “Confirm your YACquest email” and tap <b>Confirm my email</b>. “All set! Your email was already confirmed ✓” is good news, not an error.</li>
+      <li><span class="who anyone">Them</span> Refresh the app (pull down, or close and reopen the home-screen app).</li>
+      <li><span class="who anyone">Them</span> Link older than 7 days? Tap <b>Resend email</b> in the bar for a fresh one.</li>
+      <li><span class="who chair">Chair</span> <span class="who supa">Supabase</span> Still stuck: <span class="path">Authentication → Users → Confirm user</span>.</li>
+    </ol>
+    <h4>How to check it’s fixed</h4>
+    <p>After a reload the bar is gone, and Admin → Players no longer shows <b>Unverified</b>.</p>
+    <h4>Related</h4>
+    <ul class="related"><li><a href="#verify-bar">Quick start and the red bar</a></li><li><a href="#participant-faq">Questions from participants</a></li></ul>
+  </article>
+
+  <!-- ───── Accounts & roles ───── -->
+  <article class="problem" id="fix-cant-make-admin" data-area="accounts" data-emoji="🛡️" aria-labelledby="fix-cant-make-admin-t">
+    <h3 id="fix-cant-make-admin-t">I can’t make someone an admin</h3>
+    <h4>What you’re seeing</h4>
+    <p>You can’t find the Team page; the person doesn’t come up under <b>Add someone</b>; you get “They need to confirm their email before they can be an admin.”; or <b>Make YACquest Chair</b> is greyed out.</p>
+    <h4>Why it happens</h4>
+    <ul>
+      <li>Only <b>YACquest Chairs</b> can open <span class="path">Admin → Team</span>. Admins don’t see it at all.</li>
+      <li>The person needs an account <b>and</b> a confirmed email.</li>
+      <li>The search lists participants only (people already on the team are left out) and needs at least 2 characters.</li>
+      <li>There can be at most <b>6</b> YACquest Chairs. When all seats are full, Make YACquest Chair is disabled.</li>
+    </ul>
+    <h4>Who/what is affected</h4>
+    <p>The new helper can’t see the Admin tab yet. Nothing else is affected.</p>
+    <h4>How to fix it</h4>
+    <ol class="fix-steps">
+      <li><span class="who anyone">Them</span> Sign up in the app and tap the link in “Confirm your YACquest email”.</li>
+      <li><span class="who chair">Chair</span> <span class="path">Admin → Team → Add someone</span>: type their name, username or email → <b>Make admin</b> → confirm.</li>
+      <li><span class="who chair">Chair</span> Not signed up yet? Add their email under <span class="path">Team → Pre-approved admins</span>. They become admin automatically once they sign up and confirm.</li>
+      <li><span class="who chair">Chair</span> Chair seats full? One Chair uses <span class="path">Team → My YACquest Chair seat → Hand over my YACquest Chair seat</span> (swaps places in one step) or <b>Step down</b>.</li>
+    </ol>
+    <h4>How to check it’s fixed</h4>
+    <p>They appear under <b>Current team</b>, get the “You’re now a YACquest admin” notice, and see the Admin tab after a refresh.</p>
+    <h4>Related</h4>
+    <ul class="related"><li><a href="#roles">Roles and the team</a></li><li><a href="#pre-approved">Pre-approved admins</a></li></ul>
+  </article>
+
+  <article class="problem" id="fix-preapproved-not-admin" data-area="accounts" data-emoji="⏳" aria-labelledby="fix-preapproved-not-admin-t">
+    <h3 id="fix-preapproved-not-admin-t">Someone was pre-approved but still isn’t an admin</h3>
+    <h4>What you’re seeing</h4>
+    <p>Their email is on <span class="path">Team → Pre-approved admins</span>, but they don’t have the Admin tab.</p>
+    <h4>Why it happens</h4>
+    <p>Read the status next to their email:</p>
+    <ul>
+      <li><b>Waiting for sign-up</b>: no account uses that exact address. Often they signed up with a different one (a personal Gmail instead of the school address). Matching ignores capital letters but nothing else, so dots or <code>+tags</code> make a different address.</li>
+      <li><b>Signed up · needs to confirm email</b>: they haven’t tapped the confirmation link yet.</li>
+      <li><b>Admin ✓ (joined {date})</b>: it worked; their open app just needs a refresh.</li>
+    </ul>
+    <p>Pre-approval never changes an existing Chair and never makes anyone a Chair.</p>
+    <h4>Who/what is affected</h4>
+    <p>Only that helper.</p>
+    <h4>How to fix it</h4>
+    <ol class="fix-steps">
+      <li><span class="who anyone">Them</span> “Needs to confirm email”: confirm (see <a href="#fix-confirm-email-missing">confirmation email</a>).</li>
+      <li><span class="who chair">Chair</span> Different address: add the address they actually used, or find them under <span class="path">Team → Add someone</span> and tap <b>Make admin</b>.</li>
+      <li><span class="who anyone">Them</span> “Admin ✓”: refresh the app, or log out and back in.</li>
+    </ol>
+    <h4>How to check it’s fixed</h4>
+    <p>The row says <b>Admin ✓</b>, they’re under Current team, and Admin → Log shows “… became an admin (pre-approved, email confirmed)”.</p>
+    <h4>Related</h4>
+    <ul class="related"><li><a href="#pre-approved">Pre-approved admins</a></li><li><a href="#verify-bar">Quick start and the red bar</a></li></ul>
+  </article>
+
+  <article class="problem" id="fix-cant-delete-account" data-area="accounts" data-emoji="🗑️" aria-labelledby="fix-cant-delete-account-t">
+    <h3 id="fix-cant-delete-account-t">A participant can’t delete their account</h3>
+    <h4>What you’re seeing</h4>
+    <p><span class="path">Me → Account → Delete my account</span> refuses and asks them to email the YACquest Chairs.</p>
+    <h4>Why it happens</h4>
+    <p>Deleting is blocked while their <b>prize is on its way</b> (they hold a spot or sent delivery info), so the gift card isn’t lost. The <b>only remaining YACquest Chair</b> can’t delete their account either.</p>
+    <h4>Who/what is affected</h4>
+    <p>That person only.</p>
+    <h4>How to fix it</h4>
+    <ol class="fix-steps">
+      <li><span class="who chair">Chair</span> Send the gift card, then <span class="path">Admin → Prizes → Mark fulfilled</span>. They can delete right after.</li>
+      <li><span class="who chair">Chair</span> Last Chair leaving: make someone else a Chair first (<span class="path">Team</span>).</li>
+    </ol>
+    <h4>How to check it’s fixed</h4>
+    <p>They type their username and the account is deleted. A delivered prize spot stays filled as “Deleted account”, and the Log shows “An account was deleted”.</p>
+    <h4>Related</h4>
+    <ul class="related"><li><a href="#prize-winners">When someone wins</a></li><li><a href="#participant-faq">Questions from participants</a></li></ul>
+  </article>
+
+  <!-- ───── Technical ───── -->
+  <article class="problem" id="fix-glitch-after-update" data-area="technical" data-emoji="🧩" aria-labelledby="fix-glitch-after-update-t">
+    <h3 id="fix-glitch-after-update-t">“Oops, a glitch!” after an update</h3>
+    <h4>What you’re seeing</h4>
+    <p>Right after a new version went live, a screen says “Oops, a glitch! Something on this screen broke. Your points and progress are safe.”, or the app flashes a loading screen and reloads by itself.</p>
+    <h4>Why it happens</h4>
+    <p>GitHub Pages lets browsers keep the old start page for about 10 minutes. A phone that still runs the old version asks for files the new deploy replaced, so a screen can’t load. The app now spots this and <b>reloads itself once with fresh files</b> (at most once a minute, so it can’t loop). You only see the glitch screen if it happens twice within a minute, or if it’s a real bug.</p>
+    <h4>Who/what is affected</h4>
+    <p>Whoever had the app open during a deploy. Points and data are never affected.</p>
+    <h4>How to fix it</h4>
+    <ol class="fix-steps">
+      <li><span class="who anyone">Anyone</span> Tap <b>Reload the app</b>. It fetches fresh files.</li>
+      <li><span class="who anyone">Anyone</span> Still there? Hard refresh: <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd> (Windows) or <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd> (Mac). On a phone, close the tab or the home-screen app completely and open it again.</li>
+      <li><span class="who chair">Chair</span> If it keeps happening on every device, check the deploy finished (GitHub → <b>Actions</b>, green tick), then ask people to tap <b>🐞 Report a problem</b> on the glitch screen; the report lands in Admin → Feedback with technical details.</li>
+    </ol>
+    <h4>How to check it’s fixed</h4>
+    <p>The screen loads normally. <span class="path">Help</span> shows the app version at the bottom; it should match the latest deploy.</p>
+    <h4>Related</h4>
+    <ul class="related"><li><a href="#glitch-recovery">Automatic recovery after updates</a></li><li><a href="#deploy">Deploying the app</a></li></ul>
+  </article>
+
+  <!-- ───── Events ───── -->
+  <article class="problem" id="fix-event-not-live" data-area="events" data-emoji="🔴" aria-labelledby="fix-event-not-live-t">
+    <h3 id="fix-event-not-live-t">An event isn’t showing as live for participants</h3>
+    <h4>What you’re seeing</h4>
+    <p>No <b>● LIVE</b> chip and no password box in Quests, the message “Check-in opens 30 minutes before the event starts.”, or the event doesn’t appear at all.</p>
+    <h4>Why it happens</h4>
+    <ul>
+      <li>An event is <b>live from 30 minutes before its start until its end time plus the grace period</b> (default 60 minutes). Outside that window there’s no password box.</li>
+      <li>Times are typed in the <b>time zone of the device</b> you used. A wrong AM/PM, a wrong date, or a laptop set to another time zone moves the event.</li>
+      <li>After <b>End cycle &amp; reset points</b>, upcoming events move to the new cycle. Events left in an older cycle don’t show for participants; Admin → Events lists them under <b>Older cycles</b>.</li>
+      <li><b>Campus</b>: Quests lists every campus’s events, but Home’s countdown banner for special events only shows a person’s own campus (and “All campuses” events).</li>
+    </ul>
+    <h4>Who/what is affected</h4>
+    <p>Everyone trying to check in to that event.</p>
+    <h4>How to fix it</h4>
+    <ol class="fix-steps">
+      <li><span class="who admin">Admin</span> <span class="path">Admin → Events → the event → Edit</span>. Check <b>Starts</b>, <b>Ends</b> (AM/PM and date) and <b>campus</b>. Save.</li>
+      <li><span class="who admin">Admin</span> Under <b>Older cycles</b>? Use <b>Duplicate</b> to make a copy in the current cycle, fix the date and Save. (Running the <code>0029</code> database update also moves events stuck by an earlier reset; see <a href="#migrations">database updates</a>.)</li>
+      <li><span class="who anyone">Participants</span> Pull down to refresh Quests.</li>
+    </ol>
+    <h4>How to check it’s fixed</h4>
+    <p>30 minutes before the start, Quests shows ● LIVE with a password box, and <b>🚪 Door mode</b> shows the QR.</p>
+    <h4>Related</h4>
+    <ul class="related"><li><a href="#check-in">Check-in window and password</a></li><li><a href="#cycles">Cycles and resets</a></li><li><a href="#events">Running an event</a></li></ul>
+  </article>
+
+  <article class="problem" id="fix-checkin-password-qr" data-area="events" data-emoji="🔐" aria-labelledby="fix-checkin-password-qr-t">
+    <h3 id="fix-checkin-password-qr-t">Check-in password doesn’t work, or the QR won’t scan</h3>
+    <h4>What you’re seeing</h4>
+    <p>“Wrong password. Use the password announced at the event.”, “Check-in for this event has closed.”, “You already checked in to this event.”, or a phone camera that won’t pick up the QR.</p>
+    <h4>Why it happens</h4>
+    <ul>
+      <li>A typo, or the password of another event that’s live at the same time. Capital letters and extra spaces don’t matter.</li>
+      <li>Check-in isn’t open yet, or the grace period after the end has passed.</li>
+      <li>A printed QR from an older event: <b>Duplicate</b> makes a new password, so old printouts stop working.</li>
+      <li>Glare, a tiny screen or a dim projector. Someone who isn’t logged in is first asked to log in or sign up; the check-in then finishes by itself (remembered for 12 hours on that phone).</li>
+    </ul>
+    <h4>Who/what is affected</h4>
+    <p>People at the door of that event.</p>
+    <h4>How to fix it</h4>
+    <ol class="fix-steps">
+      <li><span class="who admin">Admin</span> <span class="path">Admin → Events → the event → QR code</span> shows the current QR, the password and the link (<b>Copy link</b>). Read the password out loud.</li>
+      <li><span class="who admin">Admin</span> Open <b>🚪 Door mode</b> for a huge QR and the password in big letters. Turn the brightness up.</li>
+      <li><span class="who admin">Admin</span> Closed too early? <b>Edit</b> the event and raise the grace period (up to 1,440 minutes).</li>
+      <li><span class="who admin">Admin</span> Last resort for one person: <span class="path">Players → Adjust points</span> with a reason. That gives points but isn’t a check-in, so it doesn’t count for badges, streaks, Coffee Passes or the follow-up.</li>
+    </ol>
+    <h4>How to check it’s fixed</h4>
+    <p>They see the big <b>CHECKED IN ✓</b> screen with a ticking clock, and they’re listed in <b>Who came</b>.</p>
+    <h4>Related</h4>
+    <ul class="related"><li><a href="#check-in">Check-in window and password</a></li><li><a href="#door-mode">Door mode</a></li></ul>
+  </article>
+
+  <article class="problem" id="fix-door-mode-passes" data-area="events" data-emoji="🚪" aria-labelledby="fix-door-mode-passes-t">
+    <h3 id="fix-door-mode-passes-t">Door mode counter or coffee passes look wrong</h3>
+    <h4>What you’re seeing</h4>
+    <p>“Free coffees left: 12 / 30” doesn’t match the line at the café, someone checked in but got no Coffee Pass, or the “here” number is higher than the passes handed out.</p>
+    <h4>Why it happens</h4>
+    <ul>
+      <li>Passes go to the <b>first N participants</b> who check in to that event. <b>Staff never use one up</b> (they still get points and the outfit).</li>
+      <li><b>One free item per person per campaign</b>: someone who got a pass at UNC doesn’t get another at Duke.</li>
+      <li>The big “here” counter counts <b>every</b> check-in, staff and people who didn’t get a pass included.</li>
+      <li>A pass is valid for <b>30 minutes</b>. Door mode refreshes every few seconds; a phone that lost signal stops updating.</li>
+    </ul>
+    <h4>Who/what is affected</h4>
+    <p>The volunteer at the café and the café’s tab.</p>
+    <h4>How to fix it</h4>
+    <ol class="fix-steps">
+      <li><span class="who admin">Admin</span> Reload Door mode if the numbers stopped moving.</li>
+      <li><span class="who admin">Admin</span> Tap a pass in the list to mark it <b>Used ✓</b> or undo it.</li>
+      <li><span class="who admin">Admin</span> Need a different limit? <b>Edit</b> the event. The limit can’t go below the passes already handed out.</li>
+      <li><span class="who admin">Admin</span> Afterwards, <b>⬇ Passes CSV</b> lists every pass to check against the café’s tab.</li>
+    </ol>
+    <h4>How to check it’s fixed</h4>
+    <p>The pass list in Door mode matches the passes shown at the counter, and the event card in Admin → Events shows the same “☕ 18/30 passes”.</p>
+    <h4>Related</h4>
+    <ul class="related"><li><a href="#coffee-passes">Coffee Passes</a></li><li><a href="#door-mode">Door mode</a></li><li><a href="#campaigns">Campaigns</a></li></ul>
+  </article>
+
+  <article class="problem" id="fix-coffee-pass-expired" data-area="events" data-emoji="☕" aria-labelledby="fix-coffee-pass-expired-t">
+    <h3 id="fix-coffee-pass-expired-t">A participant says their Coffee Pass expired</h3>
+    <h4>What you’re seeing</h4>
+    <p>Their pass is greyed out with <b>Pass expired</b>, or it shows <b>Used ✓</b> but they never got a coffee.</p>
+    <h4>Why it happens</h4>
+    <p>A pass is valid for <b>30 minutes after check-in</b> (“Valid until 2:45 PM”), then it greys out and hides the secret word. If they slid <b>Slide to mark as used</b> by accident, it shows Used. Passes can’t be renewed in the app.</p>
+    <h4>Who/what is affected</h4>
+    <p>That one participant.</p>
+    <h4>How to fix it</h4>
+    <ol class="fix-steps">
+      <li><span class="who admin">Admin</span> In <b>🚪 Door mode</b>, find their pass (#, name, time). That proves they earned it.</li>
+      <li><span class="who admin">Admin</span> It’s a staff call: the volunteer can walk over and tell the barista the pass is good. Note it so the café tab still matches the Passes CSV.</li>
+      <li><span class="who admin">Admin</span> Next time, tell people to check in once they’re at the café, not on the way.</li>
+    </ol>
+    <h4>How to check it’s fixed</h4>
+    <p>The number of coffees on the café’s tab matches the passes in the Passes CSV.</p>
+    <h4>Related</h4>
+    <ul class="related"><li><a href="#coffee-passes">Coffee Passes</a></li><li><a href="#brew-and-quest">Brew &amp; Quest</a></li></ul>
+  </article>
+
+  <article class="problem" id="fix-cant-delete-event" data-area="events" data-emoji="🚫" aria-labelledby="fix-cant-delete-event-t">
+    <h3 id="fix-cant-delete-event-t">I can’t delete an event</h3>
+    <h4>What you’re seeing</h4>
+    <p>“People already checked in — this event can’t be deleted.”</p>
+    <h4>Why it happens</h4>
+    <p>Check-ins are points in the ledger, which is never edited or deleted. An event with attendees has to stay so those points still make sense.</p>
+    <h4>Who/what is affected</h4>
+    <p>Only the event list.</p>
+    <h4>How to fix it</h4>
+    <ol class="fix-steps">
+      <li><span class="who admin">Admin</span> <b>Edit</b> the event instead: fix the title, time or place.</li>
+      <li><span class="who admin">Admin</span> Cancelled event? Edit the title (for example “CANCELLED: …”) and send an announcement.</li>
+      <li><span class="who admin">Admin</span> Test check-ins on a real event? Remove those points with <span class="path">Players → Adjust points</span> (negative amount, reason “test check-in”).</li>
+    </ol>
+    <h4>How to check it’s fixed</h4>
+    <p>The event shows the new details in Quests and Admin → Events.</p>
+    <h4>Related</h4>
+    <ul class="related"><li><a href="#event-edit">Editing, duplicating and deleting</a></li><li><a href="#adjust-points">Adding or removing points</a></li></ul>
+  </article>
+
+  <article class="problem" id="fix-follow-up-missing" data-area="events" data-emoji="💌" aria-labelledby="fix-follow-up-missing-t">
+    <h3 id="fix-follow-up-missing-t">The “Thanks for coming” follow-up didn’t go out</h3>
+    <h4>What you’re seeing</h4>
+    <p>Under <span class="path">Admin → Events → Past</span> an event shows <b>✉ Send follow-up now</b> instead of “Follow-up sent ✓”.</p>
+    <h4>Why it happens</h4>
+    <p>Follow-ups are sent by the same 10-minute run as emails, once check-in closes (end time + grace). If the sender wasn’t running, or the event closed more than 3 days ago, it doesn’t go out by itself.</p>
+    <h4>Who/what is affected</h4>
+    <p>Attendees (“Thanks for coming…” with the survey link) and people who RSVP’d but didn’t come (“Sorry we missed you”).</p>
+    <h4>How to fix it</h4>
+    <ol class="fix-steps">
+      <li><span class="who admin">Admin</span> Press <b>✉ Send follow-up now</b> and confirm.</li>
+      <li><span class="who chair">Chair</span> If several events are missing follow-ups, the sender isn’t running: see <a href="#fix-emails-not-sending">Emails aren’t going out</a>.</li>
+    </ol>
+    <h4>How to check it’s fixed</h4>
+    <p>The event shows “Follow-up sent ✓ {time}”.</p>
+    <h4>Related</h4>
+    <ul class="related"><li><a href="#follow-ups">Automatic follow-up</a></li><li><a href="#automatic">Things that happen on their own</a></li></ul>
+  </article>
+
+  <article class="problem" id="fix-photo-wall" data-area="events" data-emoji="📸" aria-labelledby="fix-photo-wall-t">
+    <h3 id="fix-photo-wall-t">A photo shouldn’t be on the event photo wall</h3>
+    <h4>What you’re seeing</h4>
+    <p>An approved photo under an event’s <b>📸 Photos</b> that shouldn’t be public in the app.</p>
+    <h4>Why it happens</h4>
+    <p>Approved event photos appear on the wall if the uploader ticked “Show my photo on the event photo wall” (off by default).</p>
+    <h4>Who/what is affected</h4>
+    <p>Everyone who opens that event’s photos.</p>
+    <h4>How to fix it</h4>
+    <ol class="fix-steps">
+      <li><span class="who admin">Admin</span> Quests → the past event → <b>📸 Photos</b> → tap the photo → <b>🛡 Hide from wall (staff)</b> → confirm. It stays approved and keeps its points.</li>
+      <li><span class="who anyone">Them</span> Anyone can hide all their own photos in <span class="path">Me → Settings</span>.</li>
+    </ol>
+    <h4>How to check it’s fixed</h4>
+    <p>The photo is gone from the wall; the Log records the hide.</p>
+    <h4>Related</h4>
+    <ul class="related"><li><a href="#photo-wall">Photo wall</a></li></ul>
+  </article>
+
+  <!-- ───── Messages / announcements (Emails area) ───── -->
+  <article class="problem" id="fix-announcement-mistake" data-area="emails" data-emoji="↩️" aria-labelledby="fix-announcement-mistake-t">
+    <h3 id="fix-announcement-mistake-t">I sent an announcement by mistake</h3>
+    <h4>What you’re seeing</h4>
+    <p>The wrong message, wrong audience or a typo just went out.</p>
+    <h4>Why it happens</h4>
+    <p>Announcements show in the app right away. Emailed ones wait <b>10 minutes</b> before their emails can go (they leave with the next run after that, so 10–20 minutes). During that window the message can be fully cancelled.</p>
+    <h4>Who/what is affected</h4>
+    <p>Everyone in the audience you picked.</p>
+    <h4>How to fix it</h4>
+    <ol class="fix-steps">
+      <li><span class="who admin">Admin</span> Quickly: <span class="path">Admin → Announce → Recently sent</span> → <b>Cancel · N min left</b>. Only the sender and YACquest Chairs see this button.</li>
+      <li>Cancelling stops every email <b>and</b> removes the message from everyone’s app. It then shows “Cancelled by {name}”, and an all-member email gives its weekly slot back.</li>
+      <li>Too late? Once the window ends or emails started (“Already sending — can’t cancel”), it can’t be unsent. App-only messages can’t be cancelled at all. Send a short, friendly correction.</li>
+    </ol>
+    <h4>How to check it’s fixed</h4>
+    <p>Recently sent shows “Cancelled by {name}”, and the delivery log and Email stats show those emails as <b>Cancelled</b>.</p>
+    <h4>Related</h4>
+    <ul class="related"><li><a href="#cancel-window">10-minute cancel window</a></li><li><a href="#messages">Announcements and feedback</a></li></ul>
+  </article>
+
+  <article class="problem" id="fix-all-members-greyed" data-area="emails" data-emoji="🔒" aria-labelledby="fix-all-members-greyed-t">
+    <h3 id="fix-all-members-greyed-t">The “All members” email option is greyed out</h3>
+    <h4>What you’re seeing</h4>
+    <p>With <b>Everyone</b> picked, the email box is disabled: “3 all-member announcement emails have already gone out this week (resets Monday). You can still post it in the app, or send the email to one campus.”</p>
+    <h4>Why it happens</h4>
+    <p>At most <b>3</b> announcements to Everyone can be emailed per week (Monday–Sunday, Eastern time), counting all staff together. It protects the Gmail budget and keeps people from unsubscribing.</p>
+    <h4>Who/what is affected</h4>
+    <p>Only emails to Everyone. In-app messages, campus emails and one-person emails are never limited.</p>
+    <h4>How to fix it</h4>
+    <ol class="fix-steps">
+      <li><span class="who admin">Admin</span> Post it in the app only (everyone still sees it on Home and in notifications).</li>
+      <li><span class="who admin">Admin</span> Or email it one campus at a time.</li>
+      <li><span class="who admin">Admin</span> Or wait until Monday. A cancelled all-member announcement gives its slot back.</li>
+      <li><span class="who chair">Chair</span> Change the limit (0–20 a week) in <span class="path">Admin → System → Announcement emails</span>. Changes show in the Log.</li>
+    </ol>
+    <h4>How to check it’s fixed</h4>
+    <p>With Everyone + email ticked, Announce shows “1 of 3 all-member emails left this week (resets Monday)”.</p>
+    <h4>Related</h4>
+    <ul class="related"><li><a href="#weekly-cap">Weekly limit</a></li><li><a href="#messages">Announcements and feedback</a></li></ul>
+  </article>
+
+  <article class="problem" id="fix-unsubscribed" data-area="emails" data-emoji="🔔" aria-labelledby="fix-unsubscribed-t">
+    <h3 id="fix-unsubscribed-t">Someone unsubscribed by accident or wants emails back</h3>
+    <h4>What you’re seeing</h4>
+    <p>Announce → One person says “emailed: no (announcement emails off)”, or a member says they stopped getting reminders.</p>
+    <h4>Why it happens</h4>
+    <p>Each email has a one-click unsubscribe link that turns off <b>that kind</b> of email right away. Emailed “unsubscribe” requests and links in older emails turn off <b>all</b> YACquest emails.</p>
+    <h4>Who/what is affected</h4>
+    <p>That person’s emails only. They still see everything in the app, and points are never touched.</p>
+    <h4>How to fix it</h4>
+    <ol class="fix-steps">
+      <li><span class="who anyone">Them</span> <span class="path">Me → Settings → Emails</span> has three switches: <b>Announcements</b>, <b>Event reminders and thank-yous</b> and <b>Yearly Wrapped</b>. Turn the ones they want back on.</li>
+      <li><span class="who anyone">Them</span> Right after unsubscribing, the unsubscribe page also offers “Turn … emails back on” when they’re logged in.</li>
+      <li><span class="who chair">Chair</span> <span class="who supa">Supabase</span> Only at their request and only if they can’t do it themselves: <span class="path">Table Editor → profiles</span>, set <code>email_announcements</code>, <code>email_events</code> or <code>email_wrapped</code> back to true.</li>
+    </ol>
+    <h4>How to check it’s fixed</h4>
+    <p><span class="path">Players → the person</span> shows “Emails: Announcements on · Events on · Wrapped on”, and Announce → One person shows “emailed: yes”.</p>
+    <h4>Related</h4>
+    <ul class="related"><li><a href="#email-choices">Email choices</a></li><li><a href="#unsubscribe">Unsubscribe</a></li></ul>
+  </article>
+
+  <article class="problem" id="fix-bounced" data-area="emails" data-emoji="↪️" aria-labelledby="fix-bounced-t">
+    <h3 id="fix-bounced-t">An email bounced, or someone’s emails are paused</h3>
+    <h4>What you’re seeing</h4>
+    <p>A <b>Bouncing email</b> chip in Players, “Bouncing email: emails are paused” on their Emails section, or a banner in their Me page.</p>
+    <h4>Why it happens</h4>
+    <p>When an address doesn’t exist, Gmail sends a “Delivery Status Notification” to the YAC Gmail. YACquest reads those (label <b>YACquest bounces</b>) and marks the email Bounced. After <b>2 bounces</b> it stops emailing that address so the Gmail account stays healthy.</p>
+    <h4>Who/what is affected</h4>
+    <p>All emails to that one person. The app works as usual.</p>
+    <h4>How to fix it</h4>
+    <ol class="fix-steps">
+      <li><span class="who chair">Chair</span> <span class="who supa">Supabase</span> If the address has a typo, fix it in <span class="path">Authentication → Users</span>.</li>
+      <li><span class="who admin">Admin</span> Once the address works: <span class="path">Admin → Players → the person → Emails → Address fixed: try again</span>.</li>
+      <li><span class="who anyone">Them</span> Or they tap <b>My email works now</b> in Me.</li>
+    </ol>
+    <h4>How to check it’s fixed</h4>
+    <p>The chip is gone, and their next email shows as sent (not Bounced) in their Emails list.</p>
+    <h4>Related</h4>
+    <ul class="related"><li><a href="#bounces">Bounces</a></li><li><a href="#email-stats">Email stats and tracking</a></li></ul>
+  </article>
+
+  <article class="problem" id="fix-weekly-report" data-area="emails" data-emoji="🗓️" aria-labelledby="fix-weekly-report-t">
+    <h3 id="fix-weekly-report-t">The weekly report didn’t arrive</h3>
+    <h4>What you’re seeing</h4>
+    <p>The team’s weekly email (spots left, who’s close, top 5, Campus Cup…) didn’t show up on its day.</p>
+    <h4>Why it happens</h4>
+    <ul>
+      <li>It’s turned off, set to another day or time (Eastern), or you aren’t on its recipient list.</li>
+      <li>Emails weren’t going out that day. The report goes out first, but it <b>expires at midnight</b> of its day: if it couldn’t be sent by then it’s skipped (“Skipped — too late (budget)”), not sent late.</li>
+      <li>It landed in Spam.</li>
+    </ul>
+    <h4>Who/what is affected</h4>
+    <p>Staff on the report list only.</p>
+    <h4>How to fix it</h4>
+    <ol class="fix-steps">
+      <li><span class="who admin">Admin</span> Check Spam. Admins can preview it any time on the dashboard (<b>Preview this week’s email</b>).</li>
+      <li><span class="who chair">Chair</span> <span class="path">Admin → System → Weekly committee email</span>: check on/off, day and time, whether Chairs and admins get it, and extra addresses.</li>
+      <li><span class="who chair">Chair</span> Look in <b>Email delivery log</b> for the report row and its status.</li>
+      <li><span class="who chair">Chair</span> <b>Send this week’s report now</b> sends one right away. If emails aren’t going out at all, see <a href="#fix-emails-not-sending">Emails aren’t going out</a>.</li>
+    </ol>
+    <h4>How to check it’s fixed</h4>
+    <p>The delivery log shows the report as <b>sent</b> and it’s in your inbox. Note: report contents are emptied after 30 days, so <b>Retry</b> on an old one says the contents were removed.</p>
+    <h4>Related</h4>
+    <ul class="related"><li><a href="#weekly-report">Weekly report</a></li><li><a href="#email-budget">Daily budget</a></li></ul>
+  </article>
+
+  <article class="problem" id="fix-email-health" data-area="emails" data-emoji="🚦" aria-labelledby="fix-email-health-t">
+    <h3 id="fix-email-health-t">The email health banner is red or amber</h3>
+    <h4>What you’re seeing</h4>
+    <p>A box at the top of the Admin dashboard: red “Emails aren’t going out properly” or amber “Heads-up: email needs a look”, with one line per problem.</p>
+    <h4>Why it happens</h4>
+    <p>The dashboard asks the database for email health (at most once a minute) and only shows a box when something is wrong. Each line means one thing:</p>
+    <div class="table-wrap stack" tabindex="0" role="region" aria-label="Email health problems and fixes"><table>
+      <thead><tr><th scope="col">Line says</th><th scope="col">Level</th><th scope="col">Fix</th></tr></thead>
+      <tbody>
+        <tr><td>Email sender hasn’t run in … / hasn’t run yet</td><td>Red</td><td><span class="who supa">Supabase</span> <span class="path">Integrations → Cron</span>: the <code>send-emails</code> job must be on, every 10 minutes, with successful runs.</td></tr>
+        <tr><td>Gmail rejected the login / Email isn’t set up</td><td>Red</td><td><span class="who supa">Supabase</span> New app password for the YAC Gmail → <span class="path">Edge Functions → Secrets → SMTP_PASS</span>, then Retry failed emails.</td></tr>
+        <tr><td>Emails aren’t going out: the last 3 runs sent nothing</td><td>Red</td><td><span class="who chair">Chair</span> Read the error in Admin → System → Email delivery log and in <span class="path">Edge Functions → send-emails → Logs</span>.</td></tr>
+        <tr><td>Bounce/unsubscribe check can’t reach Gmail</td><td>Amber</td><td>Turn on IMAP in the YAC Gmail (Settings → See all settings → Forwarding and POP/IMAP → Enable IMAP). Sending still works.</td></tr>
+        <tr><td>N emails have been waiting more than 2 hours</td><td>Amber</td><td>Check the delivery log and the function logs for errors.</td></tr>
+        <tr><td>Open/click tracking may be down</td><td>Amber</td><td><span class="who supa">Supabase</span> <code>email-track</code> must be deployed with Verify JWT off (more than 20 member emails this week with no opens or clicks).</td></tr>
+        <tr><td>Today’s email budget is 9x% used</td><td>Amber</td><td>Nothing broken. Save big sends for tomorrow.</td></tr>
+      </tbody>
+    </table></div>
+    <h4>Who/what is affected</h4>
+    <p>Red: emails to everyone. Amber: one part (bounces, tracking, a backlog or the budget).</p>
+    <h4>How to fix it</h4>
+    <ol class="fix-steps">
+      <li><span class="who admin">Admin</span> Admins can’t change email settings: screenshot the box and send it to a YACquest Chair.</li>
+      <li><span class="who chair">Chair</span> Tap <b>Open email sending ›</b> and follow the fix for each line in the table above.</li>
+    </ol>
+    <h4>How to check it’s fixed</h4>
+    <p>No box on the dashboard, and <span class="path">Admin → System → Email sending</span> says “Email health: all good · last run N min ago”. The weekly report has an “Email health” line too.</p>
+    <h4>Related</h4>
+    <ul class="related"><li><a href="#email-health">Email health banner</a></li><li><a href="#edge-functions">Edge Functions</a></li></ul>
+  </article>
+
+  <!-- ───── Wardrobe ───── -->
+  <article class="problem" id="fix-holiday-greyed" data-area="wardrobe" data-emoji="🕯️" aria-labelledby="fix-holiday-greyed-t">
+    <h3 id="fix-holiday-greyed-t">Holiday items are greyed out</h3>
+    <h4>What you’re seeing</h4>
+    <p>In the Wardrobe an owned holiday item has a dashed border and a chip like <b>Back Dec 1</b>. Trying to wear it says, for example, “Hanukkah items can be worn Nov 30 – Dec 31. They’ll be back next season!” A saved outfit stopped showing a holiday piece.</p>
+    <h4>Why it happens</h4>
+    <p>This is on purpose: seasonal holiday items are <b>yours to keep</b> but can only be <b>worn during their holiday’s window</b> (New York dates). When the window closes, the item simply stops showing on every avatar, and a daily clean-up takes it off saved outfits. Nobody is notified.</p>
+    <h4>Who/what is affected</h4>
+    <p>Everyone, staff included. Limited event outfits (like Latte Night Scholar) and all other items are wearable any time.</p>
+    <h4>How to fix it</h4>
+    <ol class="fix-steps">
+      <li>Nothing to fix. Tell them it comes back on the date in the chip. The Collection says “Yours: wear it again {dates}”.</li>
+      <li><span class="who chair">Chair</span> If a date looks wrong (for example Hanukkah or Lunar New Year moved), ask a developer to update the windows (see <a href="#holiday-windows">Holiday windows</a>).</li>
+    </ol>
+    <h4>How to check it’s fixed</h4>
+    <p>On the first day of the window the item is wearable again and the chip says “Wear until {date}”.</p>
+    <h4>Related</h4>
+    <ul class="related"><li><a href="#seasonal">Seasonal items</a></li><li><a href="#holiday-windows">Holiday windows</a></li></ul>
+  </article>
+
+  <article class="problem" id="fix-holiday-missing" data-area="wardrobe" data-emoji="🎄" aria-labelledby="fix-holiday-missing-t">
+    <h3 id="fix-holiday-missing-t">A holiday item isn’t showing up</h3>
+    <h4>What you’re seeing</h4>
+    <p>It’s the holiday, but someone doesn’t have the new items, or the Collection says “Coming soon” or “Returns next year”.</p>
+    <h4>Why it happens</h4>
+    <ul>
+      <li>Items are <b>claimed by opening the app</b> (or the Wardrobe) during the window. Someone who had the app open since before midnight on the first day needs to reload.</li>
+      <li>Windows use <b>New York dates</b>, inclusive. Early morning elsewhere can still be the day before.</li>
+      <li>People who never opened the app during a window don’t get that year’s items (“Returns next year”).</li>
+      <li>The dates live in two places that must agree: the app’s settings and the database. If they disagree, the app and the server disagree too.</li>
+    </ul>
+    <h4>Who/what is affected</h4>
+    <p>Everyone, staff included. Items never affect points.</p>
+    <h4>How to fix it</h4>
+    <ol class="fix-steps">
+      <li><span class="who anyone">Them</span> Close and reopen the app, then open <span class="path">Prize → Wardrobe → ⭐ Collection</span>.</li>
+      <li><span class="who admin">Admin</span> Check today is inside the window in the <a href="#holiday-windows">holiday table</a>.</li>
+      <li><span class="who chair">Chair</span> Wrong dates? A developer fixes both the app settings and the database with a new update (see <a href="#migrations">database updates</a>).</li>
+    </ol>
+    <h4>How to check it’s fixed</h4>
+    <p>The holiday is under <b>Open now</b> with “Closes in N days”, and the items are owned.</p>
+    <h4>Related</h4>
+    <ul class="related"><li><a href="#holiday-windows">Holiday windows</a></li><li><a href="#collection">The Collection</a></li></ul>
+  </article>
+
+  <article class="problem" id="fix-costume-looks-wrong" data-area="wardrobe" data-emoji="🎩" aria-labelledby="fix-costume-looks-wrong-t">
+    <h3 id="fix-costume-looks-wrong-t">A hat or costume looks wrong on a character</h3>
+    <h4>What you’re seeing</h4>
+    <p>The knight’s helmet or the mage’s hat “disappeared” after putting on a hat, or an item seems to sit oddly on one character.</p>
+    <h4>Why it happens</h4>
+    <p>Since the latest update, wardrobe items <b>replace</b> a character’s built-in pieces instead of stacking on top: a party hat replaces the knight’s helmet, a scarf replaces the yak’s bell collar. Taking the item off brings the built-in piece back. An old app version still shows the old stacked look.</p>
+    <h4>Who/what is affected</h4>
+    <p>How avatars look everywhere (Home, Ranks, Door mode, share cards). Nothing else.</p>
+    <h4>How to fix it</h4>
+    <ol class="fix-steps">
+      <li><span class="who anyone">Them</span> Refresh the app so everyone sees the same version.</li>
+      <li><span class="who anyone">Them</span> If an item still looks broken, tap <b>🐞 Report a problem</b> with a screenshot of the character and the item name.</li>
+    </ol>
+    <h4>How to check it’s fixed</h4>
+    <p>The item sits where the built-in piece was, and removing it brings the piece back.</p>
+    <h4>Related</h4>
+    <ul class="related"><li><a href="#costumes">Costumes replace built-in pieces</a></li><li><a href="#wardrobe">Wardrobe, Collection and holidays</a></li></ul>
+  </article>
+
+  <article class="problem" id="fix-find-wardrobe" data-area="wardrobe" data-emoji="👕" aria-labelledby="fix-find-wardrobe-t">
+    <h3 id="fix-find-wardrobe-t">“Where’s my new outfit?” (finding the wardrobe)</h3>
+    <h4>What you’re seeing</h4>
+    <p>Someone got an event outfit or holiday item and can’t find where to put it on.</p>
+    <h4>Why it happens</h4>
+    <p>The wardrobe lives in the Prize tab, which isn’t obvious. There are now shortcuts.</p>
+    <h4>Who/what is affected</h4>
+    <p>New players, mostly.</p>
+    <h4>How to fix it</h4>
+    <ol class="fix-steps">
+      <li><span class="who anyone">Them</span> On <b>Home</b>, tap the gold <b>👕 Wardrobe</b> pill next to the character. It shows <b>NEW</b> while there’s an event outfit they haven’t looked at.</li>
+      <li><span class="who anyone">Them</span> Or in <b>Me</b>, tap their avatar (it has a little pencil).</li>
+      <li><span class="who anyone">Them</span> Or <span class="path">Prize → Wardrobe</span>. Limited and holiday items are on the first tab, <b>⭐ Collection</b>.</li>
+    </ol>
+    <h4>How to check it’s fixed</h4>
+    <p>They save an outfit and see it on Home.</p>
+    <h4>Related</h4>
+    <ul class="related"><li><a href="#wardrobe-access">Wardrobe button</a></li><li><a href="#collection">The Collection</a></li></ul>
+  </article>
+
+  <!-- ───── Points ───── -->
+  <article class="problem" id="fix-wrong-points" data-area="points" data-emoji="🧮" aria-labelledby="fix-wrong-points-t">
+    <h3 id="fix-wrong-points-t">Wrong points were given</h3>
+    <h4>What you’re seeing</h4>
+    <p>Someone got points twice, the wrong amount, or points meant for someone else.</p>
+    <h4>Why it happens</h4>
+    <p>Usually a manual award to the wrong person or a typo in the amount. Points are never edited or deleted: every change is a new line with who did it and why.</p>
+    <h4>Who/what is affected</h4>
+    <p>That person’s total, the leaderboard and possibly the prize race.</p>
+    <h4>How to fix it</h4>
+    <ol class="fix-steps">
+      <li><span class="who admin">Admin</span> <span class="path">Admin → Players → the person → Points history</span>. Manual changes (adjustments, awards, game wins) have <b>↩ Undo</b>: it adds the opposite amount with “Undo: …” and notifies them. Each change can be undone once, this cycle only.</li>
+      <li><span class="who admin">Admin</span> Check-ins and approved proof can’t be undone. Use <b>Adjust points</b> with a negative amount and a clear reason. Removals have no cap; additions are at most +35 per entry.</li>
+      <li><span class="who admin">Admin</span> Then give the right person their points.</li>
+      <li><span class="who chair">Chair</span> To see who did what: <span class="path">Admin → Log</span>. Chairs also get Undo on points rows there.</li>
+    </ol>
+    <div class="callout warn" role="note"><span class="callout-label">Heads-up</span>If a prize winner drops below 350, their spot is revoked and goes to the next person.</div>
+    <h4>How to check it’s fixed</h4>
+    <p>Their total and the Log show the correction with your reason.</p>
+    <h4>Related</h4>
+    <ul class="related"><li><a href="#adjust-points">Adding or removing points</a></li><li><a href="#audit-log">The action log</a></li></ul>
+  </article>
+
+  <article class="problem" id="fix-review-queue" data-area="points" data-emoji="📥" aria-labelledby="fix-review-queue-t">
+    <h3 id="fix-review-queue-t">Proof submissions are piling up</h3>
+    <h4>What you’re seeing</h4>
+    <p>A big number on the Review tab and in <b>Needs attention</b> on the dashboard; participants asking “where are my points?”.</p>
+    <h4>Why it happens</h4>
+    <p>Screenshots (digital actions, social tags) and event photos stay pending until an admin reviews them. After a busy event or a finals quest, they pile up fast.</p>
+    <h4>Who/what is affected</h4>
+    <p>Everyone waiting for those points.</p>
+    <h4>How to fix it</h4>
+    <ol class="fix-steps">
+      <li><span class="who admin">Admin</span> <span class="path">Admin → Review</span>. Tick the cards you’ve checked (or <b>Select all on this page</b>), then <b>Approve N</b> in the bar at the bottom and confirm.</li>
+      <li><span class="who admin">Admin</span> Reject one at a time with a reason the person will see.</li>
+      <li><span class="who admin">Admin</span> Share the work: two admins can review at once. Anything someone else already reviewed is skipped (“Approved 7, 1 skipped …”).</li>
+    </ol>
+    <h4>How to check it’s fixed</h4>
+    <p>The Review count is 0 and Needs attention says “All caught up! 🐂”.</p>
+    <h4>Related</h4>
+    <ul class="related"><li><a href="#review">Reviewing proof</a></li></ul>
+  </article>
+
+  <article class="problem" id="fix-digital-limit" data-area="points" data-emoji="⏸️" aria-labelledby="fix-digital-limit-t">
+    <h3 id="fix-digital-limit-t">A participant can’t submit another digital action</h3>
+    <h4>What you’re seeing</h4>
+    <p>A participant says the app won’t take another screenshot quest this week.</p>
+    <h4>Why it happens</h4>
+    <p>Limits are automatic: <b>1 digital action per week</b>, 2 social tags per month, 1 photo per event (4 per year), 3 friend bonuses, Annual Fund and the Instagram follow once each. The 📚 Finals Study Break quest counts as a digital action. The in-app event survey (+5) does <b>not</b>.</p>
+    <h4>Who/what is affected</h4>
+    <p>That participant, until the week resets.</p>
+    <h4>How to fix it</h4>
+    <ol class="fix-steps">
+      <li>Nothing to fix. Explain the limit; they can submit again next week.</li>
+      <li><span class="who admin">Admin</span> Don’t work around it with manual points: the limits keep the prize fair.</li>
+    </ol>
+    <h4>How to check it’s fixed</h4>
+    <p>The next week, the quest accepts a new submission.</p>
+    <h4>Related</h4>
+    <ul class="related"><li><a href="#points">Points in one minute</a></li></ul>
+  </article>
+
+  <!-- ───── Prizes ───── -->
+  <article class="problem" id="fix-prize-winner" data-area="prizes" data-emoji="🏆" aria-labelledby="fix-prize-winner-t">
+    <h3 id="fix-prize-winner-t">Prize winner: what do I do?</h3>
+    <h4>What you’re seeing</h4>
+    <p>An email “YACquest winner info received: {name} (spot #n)”, or a new spot filled in the dashboard’s <b>Prize race</b>.</p>
+    <h4>Why it happens</h4>
+    <p>The first 4 people to reach 350 points each win a $75 gift card. When someone crosses 350 they’re asked for delivery info in the app. The staff prize-alert list gets an email, but <b>the email has no personal details</b>: just the name, campus, spot, the deadline, a reference code and a button to Admin → Prizes.</p>
+    <h4>Who/what is affected</h4>
+    <p>The winner, and the Chairs who deliver the card.</p>
+    <h4>How to fix it</h4>
+    <ol class="fix-steps">
+      <li><span class="who admin">Admin</span> Admins can’t open Prizes. Pass the alert on to a YACquest Chair.</li>
+      <li><span class="who chair">Chair</span> <span class="path">Admin → Prizes → Prize claims</span> shows the winner’s name, email, phone, address, card preference and notes.</li>
+      <li><span class="who chair">Chair</span> Send the gift card (deadline May 15).</li>
+      <li><span class="who chair">Chair</span> Press <b>Mark fulfilled</b> and confirm. The alert email’s contents are emptied once it’s delivered (or after 30 days).</li>
+    </ol>
+    <div class="callout tip" role="note"><span class="callout-label">Tip</span>Only people with a confirmed email can hold a spot. If someone unconfirmed crosses 350, they get a spot when they confirm, by their real crossing time, so nobody is bumped.</div>
+    <h4>How to check it’s fixed</h4>
+    <p>The claim shows as fulfilled in Admin → Prizes, and the winner can now delete their account if they want to.</p>
+    <h4>Related</h4>
+    <ul class="related"><li><a href="#prize-winners">When someone wins</a></li><li><a href="#prizes">Prizes and winners</a></li></ul>
+  </article>
+
+  <!-- ───── Scoreboard / time ───── -->
+  <article class="problem" id="fix-scoreboard-wrong" data-area="events" data-emoji="📊" aria-labelledby="fix-scoreboard-wrong-t">
+    <h3 id="fix-scoreboard-wrong-t">The scoreboard or banner shows the wrong campus or time</h3>
+    <h4>What you’re seeing</h4>
+    <p>A UNC check-in counted for Duke, the scoreboard says “Starts Dec 2” when you expected Live, or a countdown seems an hour off.</p>
+    <h4>Why it happens</h4>
+    <ul>
+      <li>The live campus scoreboard counts each check-in for the <b>participant’s own campus</b> (from their profile), not the campus where the event was. Staff are never counted. It refreshes every 30 seconds.</li>
+      <li>It shows from 3 days before a series’ first event to 1 day after its last: <b>Starts {date}</b> before the first event starts, <b>Live</b> during, <b>Final</b> after the last one ends.</li>
+      <li>Times in the app use the <b>viewer’s device time zone</b>; emails always say ET. Event times were typed in the time zone of the device used to create them.</li>
+      <li>Home’s special-event countdown only appears for the participant’s own campus (and All campuses events).</li>
+    </ul>
+    <h4>Who/what is affected</h4>
+    <p>What people see on Home and the Admin dashboard. Points aren’t affected.</p>
+    <h4>How to fix it</h4>
+    <ol class="fix-steps">
+      <li><span class="who admin">Admin</span> Wrong event time: <span class="path">Admin → Events → Edit</span> and fix Starts/Ends.</li>
+      <li><span class="who chair">Chair</span> <span class="who supa">Supabase</span> Wrong campus on someone’s profile (there’s no switch in the app): <span class="path">Table Editor → profiles → campus</span> (<code>duke</code>, <code>unc</code> or <code>ncsu</code>).</li>
+    </ol>
+    <h4>How to check it’s fixed</h4>
+    <p>Within 30 seconds the scoreboard shows the new counts and the right label.</p>
+    <h4>Related</h4>
+    <ul class="related"><li><a href="#scoreboard">Live campus scoreboard</a></li><li><a href="#check-in">Check-in window and password</a></li></ul>
+  </article>
+
+  <!-- ───── Technical: deploy ───── -->
+  <article class="problem" id="fix-run-updates" data-area="technical" data-emoji="🚀" aria-labelledby="fix-run-updates-t">
+    <h3 id="fix-run-updates-t">How do I run the database updates and deploy?</h3>
+    <h4>What you’re seeing</h4>
+    <p>A developer handed over a change with a new file in <code>supabase/migrations/</code>, a changed Edge Function, or app changes, and you need to put it live. Or new buttons show an error because the database update wasn’t run yet.</p>
+    <h4>Why it happens</h4>
+    <p>YACquest has three parts that go live separately: the <b>database</b> (SQL files you run by hand), the <b>Edge Functions</b> (pasted into Supabase), and the <b>app</b> (deployed automatically by GitHub when <code>main</code> changes).</p>
+    <h4>Who/what is affected</h4>
+    <p>Everyone, once it’s live. Most updates are additive: the old app keeps working while you go through the steps.</p>
+    <h4>How to fix it</h4>
+    <ol class="fix-steps">
+      <li><span class="who supa">Supabase</span> <b>Database first.</b> <span class="path">SQL Editor → New query</span> → paste the whole new migration file → <b>Run</b> → “Success”. If there are several, run them <b>in number order</b>. Re-running a file is safe.</li>
+      <li><span class="who supa">Supabase</span> <b>Edge Functions</b> (only if the change says so): open the <b>existing</b> function (<code>send-emails</code> or <code>email-track</code>) → <b>Code</b> → replace everything with the new file → <b>Deploy</b>. Don’t create a second function. Keep <code>email-track</code>’s <b>Verify JWT OFF</b>.</li>
+      <li><span class="who chair">Chair</span> <b>App last.</b> In GitHub Desktop: check the changed files, write a summary, <b>Commit to main</b>, then <b>Push origin</b>. GitHub Actions builds and publishes in a few minutes.</li>
+    </ol>
+    <h4>How to check it’s fixed</h4>
+    <p>GitHub → <b>Actions</b> shows a green tick for “Deploy to GitHub Pages”. In the app, <span class="path">Help</span> shows the new version at the bottom (people with the app open get “New version available — Refresh”).</p>
+    <h4>Related</h4>
+    <ul class="related"><li><a href="#migrations">Database updates</a></li><li><a href="#deploy">Deploying the app</a></li><li><a href="#edge-functions">Edge Functions</a></li></ul>
+  </article>
+
+  <article class="problem" id="fix-cant-log-in" data-area="accounts" data-emoji="🔑" aria-labelledby="fix-cant-log-in-t">
+    <h3 id="fix-cant-log-in-t">Someone can’t log in</h3>
+    <h4>What you’re seeing</h4>
+    <p>“Invalid login”, a forgotten password, or a person who signed up with an address they no longer use.</p>
+    <h4>Why it happens</h4>
+    <p>Usually a forgotten password or a different email than they think. Password reset emails come from the YAC Gmail and can land in Spam.</p>
+    <h4>Who/what is affected</h4>
+    <p>That person.</p>
+    <h4>How to fix it</h4>
+    <ol class="fix-steps">
+      <li><span class="who anyone">Them</span> <b>Forgot password</b> on the login page sends a reset link. Check Spam.</li>
+      <li><span class="who chair">Chair</span> <span class="who supa">Supabase</span> Not sure which address they used? Search <span class="path">Authentication → Users</span>. Never share or set passwords for people.</li>
+    </ol>
+    <h4>How to check it’s fixed</h4>
+    <p>They log in and see their points on Home.</p>
+    <h4>Related</h4>
+    <ul class="related"><li><a href="#participant-faq">Questions from participants</a></li></ul>
+  </article>
+
+  </div>
+</section>
+
+<!-- ═════════════════════════ GUIDE SECTIONS ═════════════════════════ -->
+<p id="no-section-hits" class="empty" hidden>No guide section matches that search. Try a shorter word, or <a href="#problems">browse the problems</a>.</p>
+
+<section class="doc" id="quick-start" aria-labelledby="quick-start-t">
+  <h2 id="quick-start-t"><span class="h-emoji" aria-hidden="true">🚀</span>Quick start for new admins</h2>
+  <p>Your first ten minutes as a YACquest admin.</p>
+  <div class="sub" id="first-steps">
+    <h3>Getting in</h3>
+    <ol class="steps">
+      <li>Open <a href="../">the app</a> and <b>Create account</b>. You’re in right away (quick start).</li>
+      <li>Find “Confirm your YACquest email” in your inbox (check Spam/Promotions) and tap <b>Confirm my email</b>. Only confirmed accounts can be made staff.</li>
+      <li>Ask a YACquest Chair to make you an admin, or to pre-approve your email before you sign up.</li>
+      <li>Refresh the app. The <b>Admin</b> tab appears, with a short extra step in the welcome tour.</li>
+    </ol>
+    <div class="callout tip" role="note"><span class="callout-label">Tip</span>Add YACquest to your phone’s home screen (📲 <b>App</b> button on Home). It opens full screen and is quicker at the door.</div>
+  </div>
+  <div class="sub" id="dashboard">
+    <h3>The Admin dashboard</h3>
+    <p><span class="path">Admin</span> opens Admin HQ: a greeting, quick buttons to every admin page, and cards in priority order:</p>
+    <ul>
+      <li><b>Email health</b> box (only when something’s wrong with email).</li>
+      <li><b>Hero of the Week</b> and the Hall of Heroes.</li>
+      <li><b>Needs attention</b>: reviews waiting, new feedback, prizes to deliver (Chairs).</li>
+      <li>This week’s numbers, the <b>Next event</b> (with QR code, Who’s going and 🚪 Door mode), the live <b>scoreboard</b> during a campaign, the <b>Prize race</b>, <b>Pace</b>, <b>Campus Cup</b> and <b>Adventurer of the Month</b>.</li>
+      <li><b>Preview this week’s email</b> at the bottom, and a link to this guide.</li>
+    </ul>
+  </div>
+  <div class="sub" id="verify-bar">
+    <h3>Quick start and the red verify bar</h3>
+    <p>New people are logged in the moment they sign up, so someone who scans the event QR can check in on the spot. YACquest then sends its own “Confirm your YACquest email” within about 10 minutes. The link works once, for 7 days, in any browser.</p>
+    <p>Until they confirm:</p>
+    <ul>
+      <li>A <b>red bar</b> sits under the top bar on every screen: “⚠️ Confirm your email to keep your points &amp; prize spot. Check your Spam/Promotions folder for an email from YACquest.” From day 3 it adds “(day N)”.</li>
+      <li><b>Resend email</b> sends a new link (3 an hour). <b>Wrong email?</b> tells them to email a Chair from the right address. The × hides it until the next page.</li>
+      <li>They play normally, but can’t hold a prize spot, can’t be made staff and get no announcement, reminder, follow-up or Wrapped emails.</li>
+      <li>Admin → Players shows an <b>Unverified</b> chip; Admin → Stats shows the share of confirmed emails.</li>
+    </ul>
+    <div class="callout chair" role="note"><span class="callout-label">Chair only</span>Stuck? <span class="path">Supabase → Authentication → Users → the person → Confirm user</span> also confirms them in YACquest.</div>
+  </div>
+  <p class="totop"><a href="#top">↑ Back to top</a></p>
+</section>
+
+<section class="doc" id="roles" aria-labelledby="roles-t">
+  <h2 id="roles-t"><span class="h-emoji" aria-hidden="true">🔑</span>Roles and the team</h2>
+  <div class="sub" id="who-can-do-what">
+    <h3>Who can do what</h3>
+    <ul>
+      <li><b>Participant</b>: anyone who signs up. Plays the game; the only role that can win prizes.</li>
+      <li><b>Admin</b>: helpers who run the day-to-day: events, reviews, points, messages. Added by a YACquest Chair.</li>
+      <li><b>YACquest Chair</b>: the people who run the app (up to <b>6</b>). Everything an admin can do, plus prizes, the team, the action log and system settings.</li>
+    </ul>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="What each role can do"><table>
+      <thead><tr><th scope="col">Can…</th><th scope="col">Participant</th><th scope="col">Admin</th><th scope="col">Chair</th></tr></thead>
+      <tbody>
+        <tr><td>Win the prize, appear on the leaderboard</td><td class="c">✓</td><td class="c">–</td><td class="c">–</td></tr>
+        <tr><td>Review screenshots and photos</td><td class="c">–</td><td class="c">✓</td><td class="c">✓</td></tr>
+        <tr><td>Add points (max 35 per entry) or remove points</td><td class="c">–</td><td class="c">✓</td><td class="c">✓</td></tr>
+        <tr><td>Create and edit events, Door mode</td><td class="c">–</td><td class="c">✓</td><td class="c">✓</td></tr>
+        <tr><td>Announce to one person, one campus or everyone</td><td class="c">–</td><td class="c">✓</td><td class="c">✓</td></tr>
+        <tr><td>Read feedback, rename players, Stats</td><td class="c">–</td><td class="c">✓</td><td class="c">✓</td></tr>
+        <tr><td>Prizes (delivery details, mark fulfilled)</td><td class="c">–</td><td class="c">–</td><td class="c">✓</td></tr>
+        <tr><td>Team, Heroes, pre-approved admins</td><td class="c">–</td><td class="c">–</td><td class="c">✓</td></tr>
+        <tr><td>Action log, System (email settings, export, reset)</td><td class="c">–</td><td class="c">–</td><td class="c">✓</td></tr>
+      </tbody>
+    </table></div>
+    <p>Admins and Chairs can’t win prizes and don’t show on the leaderboard, the Campus Cup or Adventurer of the Month. Only people who confirmed their email can be made admin or Chair.</p>
+  </div>
+  <div class="sub" id="team">
+    <h3>Adding and removing admins</h3>
+    <p><span class="who chair">Chair</span> <span class="path">Admin → Team</span>:</p>
+    <ul>
+      <li><b>Add someone</b>: search a participant by name, username or email → <b>Make admin</b> or <b>Make YACquest Chair</b>.</li>
+      <li><b>Current team</b>: <b>Make YACquest Chair</b> or <b>Remove admin</b>. A Chair can’t remove another Chair.</li>
+      <li><b>My YACquest Chair seat</b>: <b>Step down as YACquest Chair</b> (not if you’re the only one), or <b>Hand over my YACquest Chair seat</b> to swap places with a successor in one step, handy when all 6 seats are full.</li>
+    </ul>
+    <div class="callout warn" role="note"><span class="callout-label">Heads-up</span>When a Chair hands over, also move Supabase project ownership and GitHub repo access to the new Chair.</div>
+  </div>
+  <div class="sub" id="pre-approved">
+    <h3>Pre-approved admins</h3>
+    <p><span class="who chair">Chair</span> <span class="path">Admin → Team → Pre-approved admins</span>: paste the emails of new helpers (one per line, or separated by commas or spaces) and tap <b>Add</b>. They become admins <b>automatically</b> as soon as they sign up and confirm their email; anyone already signed up and confirmed becomes an admin right away.</p>
+    <p>Each email shows <b>Waiting for sign-up</b>, <b>Signed up · needs to confirm email</b> or <b>Admin ✓ (joined {date})</b>. <b>Remove</b> only takes the email off the list; it never removes anyone’s admin access (use Current team for that). It never changes a Chair or makes anyone a Chair.</p>
+    <div class="callout tip" role="note"><span class="callout-label">Tip</span>The address must match exactly (capital letters don’t matter). Ask helpers which address they’ll sign up with.</div>
+  </div>
+  <div class="sub" id="staff-rewards">
+    <h3>Heroes and the Council (staff only)</h3>
+    <ul>
+      <li><span class="who chair">Chair</span> <b>Crown Hero of the Week</b> after each YAC meeting: <span class="path">Admin → Heroes</span> → pick the person, add an optional note → <b>Crown hero</b>. They get a gold glow and the hero items until the next hero is crowned.</li>
+      <li><b>Council wardrobe</b> unlocks from staff work (reviews, announcements, events hosted). Chairs can <b>Grant a Council reward</b>, including <b>Council MVP</b>, which unlocks the Golden Yak.</li>
+      <li><span class="path">Admin → Council</span> shows the staff team board for everyone on the team.</li>
+    </ul>
+    <p>Participants never see any of this.</p>
+  </div>
+  <p class="totop"><a href="#top">↑ Back to top</a></p>
+</section>
+
+<section class="doc" id="points" aria-labelledby="points-t">
+  <h2 id="points-t"><span class="h-emoji" aria-hidden="true">🪙</span>Points in one minute</h2>
+  <ul>
+    <li><b>High-Impact = 35, Active = 20, Digital = 5.</b> Every event and quest uses one of these.</li>
+    <li><b>The prize</b>: the first 4 people to reach <b>350</b> each win a $75 gift card. It’s meant to be hard; most people won’t make it.</li>
+    <li><b>Limits are automatic</b>, so you don’t police them: 1 digital action per week, 2 social tags per month, 1 photo per event (4 per year), 3 friend referrals, Annual Fund and Instagram follow once each. The in-app event survey (+5 once per event attended) doesn’t count toward the digital limit.</li>
+    <li><b>Treasure map</b> checkpoints: Trailhead 50 · Camp 100 · Halfway 175 · Summit 250 · Treasure 350.</li>
+    <li><b>Badges</b> (16) never give points, so they can’t change the prize race.</li>
+  </ul>
+  <p class="totop"><a href="#top">↑ Back to top</a></p>
+</section>
+
+<section class="doc" id="events" aria-labelledby="events-t">
+  <h2 id="events-t"><span class="h-emoji" aria-hidden="true">📅</span>Running an event</h2>
+  <div class="sub" id="new-event">
+    <h3>Create the event</h3>
+    <ol class="steps">
+      <li><span class="path">Admin → Events → + New event</span>.</li>
+      <li>Pick the tier, campus (or All campuses), start and end time, and location. Times are in your device’s time zone, so double-check AM/PM.</li>
+      <li>The app suggests a <b>check-in password</b>. Keep it or type your own (at least 4 characters).</li>
+      <li>Optional: paste a <b>Survey link</b> (must start with https://). It goes out in the automatic “Thanks for coming” message.</li>
+      <li><b>Save</b>.</li>
+    </ol>
+  </div>
+  <div class="sub" id="check-in">
+    <h3>Check-in window and password</h3>
+    <ul>
+      <li>Check-in opens <b>30 minutes before the start</b> and stays open until the end plus a <b>grace period</b> (default 60 minutes), so people who forget can still do it on the way home.</li>
+      <li>Announce the password at the event. People type it under <b>Quests</b> and get points instantly. Participants never see the password in the app. Capital letters and spaces don’t matter.</li>
+      <li>After checking in, people see a big <b>CHECKED IN ✓</b> screen with their name, character, the event, the time and a live ticking clock. Moving seconds mean it isn’t a screenshot.</li>
+    </ul>
+  </div>
+  <div class="sub" id="qr">
+    <h3>QR code</h3>
+    <p>The <b>QR code</b> button on each event shows a check-in QR, the password and the link (<b>Copy link</b>). Project it or print it. Scanning checks people in without typing. Someone who isn’t logged in logs in or signs up first, and the check-in finishes by itself afterwards (remembered on that phone for 12 hours).</p>
+  </div>
+  <div class="sub" id="door-mode">
+    <h3>Door mode</h3>
+    <p><b>🚪 Door mode</b> (on each event and on the dashboard’s Next event card) is a full-screen page for the door or a projector: a huge QR, the password in big letters, a live “adventurers here” counter (updates every few seconds), “18 going / 12 here”, and the last arrivals popping in. It keeps the screen awake where the browser allows it. Use <b>Full screen</b> on a laptop; <b>Exit</b> takes you back.</p>
+  </div>
+  <div class="sub" id="who-came">
+    <h3>Who came, Who’s going and game wins</h3>
+    <ul>
+      <li><b>Who came (N)</b>: everyone who checked in, with times, plus <b>Copy list</b>. Past events stay under the <b>Past</b> tab, so you can look up who came weeks later.</li>
+      <li><b>Who’s going</b>: everyone who tapped “I’m going”, with ✓ for people who came.</li>
+      <li>Both have a CSV download (name, username, email, campus, time). It contains emails: keep it private.</li>
+      <li><b>🏆 Game win +20</b> in Who came: check the note (“Won a game at …”), then <b>Award +20</b>. Only people who checked in, once per event; the row then shows ✓ awarded.</li>
+    </ul>
+  </div>
+  <div class="sub" id="event-edit">
+    <h3>Editing, duplicating and deleting</h3>
+    <ul>
+      <li><b>Edit</b> changes anything, including the grace period (up to 1,440 minutes).</li>
+      <li><b>Duplicate</b> opens the New event form with the same details one week later and a <b>new password</b>. Check the date, then Save (nothing is created until you do).</li>
+      <li><b>Delete</b> only works while nobody has checked in. After that, edit the event instead.</li>
+    </ul>
+  </div>
+  <div class="sub" id="follow-ups">
+    <h3>Automatic follow-up and survey results</h3>
+    <ul>
+      <li>When check-in closes, everyone who checked in gets “Thanks for coming to {event}! 🐂” (with the survey link), and everyone who RSVP’d but didn’t come gets “Sorry we missed you” with the next event. Email too, for people with event emails on. Once per event, by itself.</li>
+      <li>Under <b>Past</b>, each event shows <b>Follow-up sent ✓ {time}</b> or <b>✉ Send follow-up now</b> (events that closed more than 3 days ago never send by themselves).</li>
+      <li><b>📊 Survey (N)</b>: attendees can rate the event in the app for +5, once, up to 14 days after. You see the average stars, answers per star, the response rate, every comment (name or “Anonymous”) and a CSV.</li>
+    </ul>
+  </div>
+  <div class="sub" id="photo-wall">
+    <h3>Photo wall</h3>
+    <p>When people upload an event photo they can tick “Show my photo on the event photo wall” (off by default). Once approved, it appears under that event’s <b>📸 Photos</b> in Quests. To remove one: tap it → <b>🛡 Hide from wall (staff)</b>. It stays approved and keeps its points, and the hide is logged.</p>
+  </div>
+  <div class="sub" id="rsvps">
+    <h3>RSVPs and reminders</h3>
+    <p>Anyone can tap <b>I’m going</b> until the event starts (no points). About an hour before, everyone who RSVP’d and hasn’t checked in gets an in-app reminder, plus an email if their event emails are on. On the day, Home shows a “📅 Today” line.</p>
+  </div>
+  <div class="sub" id="cycles">
+    <h3>Cycles and resets</h3>
+    <p>Admin → Events shows this cycle’s events, with an <b>Older cycles</b> toggle for the rest. <span class="who chair">Chair</span> <span class="path">Admin → System → Danger zone → End cycle &amp; reset points</span> archives the year and sets everyone to 0. Upcoming and live events move to the new cycle; finished ones stay with the old one. Only do this at the end of the year (after May 1), after exporting the ledger.</p>
+  </div>
+  <p class="totop"><a href="#top">↑ Back to top</a></p>
+</section>
+
+<section class="doc" id="brew-and-quest" aria-labelledby="brew-and-quest-t">
+  <h2 id="brew-and-quest-t"><span class="h-emoji" aria-hidden="true">☕</span>Brew &amp; Quest</h2>
+  <p>Our exam-season coffee tab: the first people to meet us at a café get a free coffee, and everyone who checks in gets points plus the limited <b>Latte Night Scholar</b> outfit.</p>
+  <div class="sub" id="bq-setup">
+    <h3>Setting up the events</h3>
+    <ol class="steps">
+      <li><span class="path">Admin → Events → + New event → ☕ Brew &amp; Quest preset</span>.</li>
+      <li>Pick the campus: <b>NC State · Cup of Joe · Dec 2</b> (10 coffees), <b>UNC Chapel Hill · Epilogue · Dec 3</b> (30) or <b>Duke · Mad Hatter’s Café · Dec 5</b> (6). Title, campus, location, Tier 2 (+20) and the <b>Special reward event</b> section are filled in, with a generated secret word.</li>
+      <li>Type the <b>start and end times</b>, check the limit and the countdown message, and <b>Save</b>. Repeat for the other campuses.</li>
+    </ol>
+    <p>The special reward section (any event can use it) has the free item, the limit, the venue, the <b>secret word</b> (staff only; <b>Regenerate</b> for a new one), the outfit set and the countdown message. The event card then shows “☕ 18/30 passes”.</p>
+  </div>
+  <div class="sub" id="bq-participants">
+    <h3>What participants see</h3>
+    <ul>
+      <li>A countdown banner on Home (own campus only) and on the event card: “☕ Brew &amp; Quest starts in 1d 3h 12m”, then “First quest: meet us at Cup of Joe! The first 10 people to meet us get coffee on us · 1:23:45 left”. Never how many coffees are left.</li>
+      <li>Checking in uses the same password or QR. Instead of the normal screen, a gift box opens and their character spins in the new outfit (<b>Wear it now</b> puts it on).</li>
+    </ul>
+  </div>
+  <div class="sub" id="coffee-passes">
+    <h3>Coffee Passes</h3>
+    <ul>
+      <li>The <b>first N participants</b> get a <b>YACquest Coffee Pass</b>: their number (#7 of 30), name, venue, the secret word in huge letters, a live clock with a moving stripe and “Valid until 2:45 PM” (<b>30 minutes</b>). Then it greys out.</li>
+      <li>They can <b>Slide to mark as used</b>. If they close it, a ☕ <b>Your Coffee Pass</b> chip on Home brings it back while it’s valid.</li>
+      <li><b>One free coffee per person per campaign</b>. Pass holders also get the <b>Early Bird ☕</b> badge.</li>
+      <li><b>Staff</b> get points and the outfit but never use up a pass.</li>
+    </ul>
+  </div>
+  <div class="sub" id="bq-cafe">
+    <h3>At the café</h3>
+    <ol class="steps">
+      <li>Open <b>🚪 Door mode</b> for the event. You’ll see <b>Free coffees left: 12 / 30</b>, the secret word (tell the barista when you arrive), and every pass (#, name, time, Used ✓ / Not yet; tap to mark used or undo).</li>
+      <li>Give the café the printed cheat sheet with today’s number of coffees and the secret word written on it.</li>
+      <li>Afterwards, <b>⬇ Passes CSV</b> to check the café’s tab.</li>
+    </ol>
+    <div class="callout tip" role="note"><span class="callout-label">Café script</span>“Students will show a YACquest Coffee Pass with today’s secret word and a live clock. It’s valid for 30 minutes. Check the word matches, the clock is moving, and it isn’t greyed out. That’s it, no app needed.”</div>
+  </div>
+  <p class="totop"><a href="#top">↑ Back to top</a></p>
+</section>
+
+<section class="doc" id="campaigns" aria-labelledby="campaigns-t">
+  <h2 id="campaigns-t"><span class="h-emoji" aria-hidden="true">🎁</span>Campaigns, recap cards and promo extras</h2>
+  <div class="sub" id="campaigns-new">
+    <h3>Campaigns</h3>
+    <p>Brew &amp; Quest is one <b>campaign</b>, and you can make more. <span class="path">Admin → Events → 🎁 Campaigns → + New campaign</span>: name (“Snack Attack 2027”), free item (“free snack”), pass name (“Snack Pass”), emoji, default countdown message and the outfit set. When making an event, tick <b>Special reward event</b> and pick the campaign, or fill it in by hand and tap <b>💾 Save as campaign</b>. The pass, countdown, Door mode and recap card use the campaign’s words. One free item per person per campaign.</p>
+    <div class="callout warn" role="note"><span class="callout-label">Heads-up</span>Each campaign needs its own outfit, and a new outfit set needs a developer (art + one database update).</div>
+  </div>
+  <div class="sub" id="scoreboard">
+    <h3>Live campus scoreboard</h3>
+    <p>From 3 days before a campaign’s first event to 1 day after its last, Home and the Admin dashboard show “{campaign} check-ins” per campus with bars in campus colors. It counts participants by their own campus (staff never count) and refreshes every 30 seconds. The label says <b>Starts {date}</b> before the first event, <b>Live</b> once it starts, and <b>Final</b> after the last one ends. Great to screenshot for a story.</p>
+  </div>
+  <div class="sub" id="recap">
+    <h3>Recap card</h3>
+    <p><span class="path">Admin → Events → Past → 📸 Recap card</span> makes an Instagram image, Feed 4:5 (1080×1350) or Story 9:16 (1080×1920): title, venue, campus colors, “38 adventurers met us at Cup of Joe ☕”, free items handed out, up to 12 attendees’ characters (never names) and a campus thank-you. <b>Share</b> or <b>Save image</b>, then post from the YAC account.</p>
+  </div>
+  <div class="sub" id="promo">
+    <h3>Promo extras</h3>
+    <ul>
+      <li><b>Mystery outfit teaser</b>: for 14 days before the next campaign event, Home shows the outfit as a dark silhouette with an RSVP button, and Login / Sign-up show it too.</li>
+      <li><b>Bring-a-friend</b>: after checking in, people see “Got a friend here?” with Share, Copy link and Show QR. A friend who signs up with the code and checks in gets both of them +35. Hidden once all 3 friend bonuses are used.</li>
+      <li><b>Reveal extras</b>: coffee-bean confetti, a steaming latte, an optional café “ding”, and <b>📸 Share my new look</b>.</li>
+      <li><b>📚 Finals Study Break</b>: a Digital (+5) screenshot quest, “share your favorite study spot or snack”, only Dec 1–18, 2026 and Apr 20 – May 1, 2027. It counts toward the weekly digital limit; review it like any screenshot.</li>
+    </ul>
+  </div>
+  <p class="totop"><a href="#top">↑ Back to top</a></p>
+</section>
+
+<section class="doc" id="review" aria-labelledby="review-t">
+  <h2 id="review-t"><span class="h-emoji" aria-hidden="true">✅</span>Reviewing proof</h2>
+  <ul>
+    <li>Screenshots (digital actions, social tags) and event photos land in <span class="path">Admin → Review</span>. The tab shows a count when something is waiting.</li>
+    <li><b>Approve</b> gives the points. <b>Reject</b> needs a reason, which the person sees.</li>
+    <li>Either way the person gets a pop-up the next time they open the app, plus a notification.</li>
+    <li><b>Bulk approve</b>: tick the cards you’ve checked (or <b>Select all on this page</b>), then <b>Approve N</b> at the bottom and confirm. Anything someone else already reviewed is skipped (“Approved 7, 1 skipped …”). Rejecting is one at a time so you can give a reason.</li>
+  </ul>
+  <p class="totop"><a href="#top">↑ Back to top</a></p>
+</section>
+
+<section class="doc" id="adjust-points" aria-labelledby="adjust-points-t">
+  <h2 id="adjust-points-t"><span class="h-emoji" aria-hidden="true">➕</span>Adding or removing points</h2>
+  <div class="sub" id="adjust">
+    <h3>Adjust points</h3>
+    <p><span class="path">Admin → Players → pick a person → Adjust points</span>. Add at most <b>35</b> at a time; a reason is required. Removals have no cap. (Game winners are quicker from Events → Who came → 🏆 Game win.)</p>
+    <div class="callout warn" role="note"><span class="callout-label">Heads-up</span>If you remove points from a prize winner and they fall below 350, their spot is revoked and reopens for the next person.</div>
+  </div>
+  <div class="sub" id="undo">
+    <h3>Undo</h3>
+    <p>In a player’s <b>Points history</b>, manual changes (adjustments, awards, game wins) have <b>↩ Undo</b>. It adds the opposite amount with the reason “Undo: …” and notifies the person. Each change can be undone once, this cycle only. Check-ins and approved proof can’t be undone.</p>
+  </div>
+  <div class="sub" id="audit-log">
+    <h3>The action log</h3>
+    <p>Points are never edited or deleted: every change is a new line with who did it and why. <span class="who chair">Chair</span> <span class="path">Admin → Log</span> shows every admin change (points, reviews, role changes, events, prizes, hidden photos, settings) and has Undo on points rows.</p>
+  </div>
+  <div class="sub" id="staff-notes">
+    <h3>Staff notes and renaming</h3>
+    <p>In Players you can add private <b>staff notes</b> about a person (500 characters max), for example “wants to volunteer in spring”. Only staff can read them. You can delete your own; Chairs can delete any. Admins can also rename players (inappropriate names are blocked at sign-up).</p>
+  </div>
+  <p class="totop"><a href="#top">↑ Back to top</a></p>
+</section>
+
+<section class="doc" id="prizes" aria-labelledby="prizes-t">
+  <h2 id="prizes-t"><span class="h-emoji" aria-hidden="true">🏆</span>Prizes and winners</h2>
+  <div class="sub" id="prize-winners">
+    <h3>When someone wins</h3>
+    <ol class="steps">
+      <li>Prize spots are claimed in the order people cross 350 (confirmed emails only).</li>
+      <li>The winner is asked for delivery info in the app.</li>
+      <li>The staff prize-alert list (Chairs, admins and any extra addresses a Chair adds in Admin → System) gets “YACquest winner info received: {name} (spot #n)”: who, campus, spot, the deadline, a reference code and an <b>Open Admin → Prizes</b> button. <b>No address, phone or email</b> is ever in the email.</li>
+      <li><span class="who chair">Chair</span> <span class="path">Admin → Prizes</span> shows the delivery details. Send the $75 gift card by May 15.</li>
+      <li><span class="who chair">Chair</span> Press <b>Mark fulfilled</b>.</li>
+    </ol>
+    <p>Admins on the alert list: pass it on to a Chair. Prize suggestions from participants are on the same page.</p>
+  </div>
+  <p class="totop"><a href="#top">↑ Back to top</a></p>
+</section>
+
+<section class="doc" id="automatic" aria-labelledby="automatic-t">
+  <h2 id="automatic-t"><span class="h-emoji" aria-hidden="true">⏱️</span>Things that happen on their own</h2>
+  <p>Most of these ride on the <code>send-emails</code> run every 10 minutes, so they stop if that stops.</p>
+  <div class="sub" id="referrals">
+    <h3>Referrals</h3>
+    <p>Each person has a friend code. When a friend signs up with it and checks in at their first event, both get 35 points (up to 3 friends).</p>
+  </div>
+  <div class="sub" id="weekly-report">
+    <h3>Weekly report to the team</h3>
+    <p>Spots left, who’s close to 350, top 5, Campus Cup, Adventurer of the Month, the week’s numbers, RSVPs for the next 7 days, new feedback, bug reports and an Email health line. <span class="who chair">Chair</span> <span class="path">Admin → System → Weekly committee email</span>: on/off, day and time (Eastern), who gets it, extra addresses, prize alerts on/off, and <b>Send this week’s report now</b>. It expires at the end of its day if it couldn’t be sent.</p>
+  </div>
+  <div class="sub" id="reminders">
+    <h3>RSVP reminders and follow-ups</h3>
+    <p>About an hour before an event, people who RSVP’d get a reminder (never after the start). When check-in closes, the follow-up goes out. One of each per person per event; no setup needed.</p>
+  </div>
+  <div class="sub" id="wrapped">
+    <h3>YACquest Wrapped and the end of the year</h3>
+    <ul>
+      <li>One week before the quest ends (Apr 24), everyone gets “Your YACquest Wrapped is here! 🎁” in the app, plus a short email if their Wrapped emails are on. Once, automatically.</li>
+      <li>Wrapped is a tap-through story of their year ending with a picture to share. Staff see staff stats instead of a rank, and are never counted in anyone’s percentages.</li>
+      <li><span class="who chair">Chair</span> <b>🎁 Preview Wrapped</b> any time in <span class="path">Admin → System → End of year</span>.</li>
+      <li><b>End-of-year checklist</b> (dashboard Apr 24 – May 15, always in System): Wrapped sent (ticks itself) · Export the ledger CSV · Confirm prize winners &amp; delivery info · Deliver gift cards by May 15 · Thank-you announcement (<b>Use template</b>) · Reset for next year (Chairs, after May 1).</li>
+    </ul>
+  </div>
+  <div class="sub" id="retention">
+    <h3>Clean-ups and retention</h3>
+    <ul>
+      <li>Once a day, old email data is deleted: opens, clicks, bounces and the email log after <b>12 months</b>.</li>
+      <li>Prize alert emails are emptied once the prize is fulfilled, or after <b>30 days</b>. Weekly reports and confirmation emails are emptied after 30 days (Retry then says the contents were removed). Used or expired confirmation links: 30 days.</li>
+      <li>Once a day, closed holiday items are taken off saved outfits.</li>
+      <li>Files of deleted accounts are removed on the next run.</li>
+    </ul>
+  </div>
+  <p class="totop"><a href="#top">↑ Back to top</a></p>
+</section>
+
+<section class="doc" id="stats" aria-labelledby="stats-t">
+  <h2 id="stats-t"><span class="h-emoji" aria-hidden="true">📊</span>Stats</h2>
+  <div class="sub" id="stats-page">
+    <h3>Admin → Stats</h3>
+    <p>Sign-ups per week, going vs came for each event, campuses (members, active in the last 30 days, points per member), how many people are past 50 / 100 / 175 / 250 / 350, where points come from, event ratings, the most-earned badges and the share of confirmed emails. Participants only; staff never count. Every card has a <b>⬇ CSV</b> button. <span class="who chair">Chair</span> Chairs also get <b>All participants (CSV)</b>, which has personal info: keep it private.</p>
+  </div>
+  <div class="sub" id="pace">
+    <h3>Pace</h3>
+    <p>How many people will reach 350 by May 1 at their current pace, as a range (conservative 80% – optimistic 100%), how many are past halfway and roughly when the first person crosses 350. Until there are a couple of weeks of events it says “Check back after a couple of weeks of events”. From Feb 1 it suggests “Consider lowering the goal” if even the optimistic count is under 2; “Goal may be too easy” if even the conservative count is over 8. It’s a guide: the Chairs decide.</p>
+  </div>
+  <p class="totop"><a href="#top">↑ Back to top</a></p>
+</section>
+
+<section class="doc" id="messages" aria-labelledby="messages-t">
+  <h2 id="messages-t"><span class="h-emoji" aria-hidden="true">📣</span>Announcements, messages and feedback</h2>
+  <div class="sub" id="announce">
+    <h3>Sending an announcement</h3>
+    <p><span class="path">Admin → Announce</span> sends a message to <b>everyone</b>, <b>one campus</b> or <b>one person</b>. It shows on Home and in notifications. Tick the email box to also email it to people with <b>Announcements</b> emails on and a confirmed address.</p>
+    <ul>
+      <li><b>Who gets it</b>: Announce shows, for example, “Goes to 262 people in the app · 241 by email” (by email = emails on, confirmed, not bouncing). For one person: “emailed: yes” or “emailed: no (…)” with their three email choices. The confirm box repeats it.</li>
+      <li><b>Templates ▾</b>: Event reminder, Thank you for coming, Prize update, Welcome / how to earn, Adventurer of the Month, Thank you for a great year. <b>☆ Save as template</b> keeps your own for the whole team.</li>
+      <li><b>Insert ▾</b> adds fill-ins like <code>{first_name}</code> (see <a href="#fill-ins">Fill-ins</a>). Anything else left in curly braces blocks sending.</li>
+      <li>If your message names an event that already started, Announce warns you. If it names an upcoming event, the email won’t go out after that event starts.</li>
+    </ul>
+  </div>
+  <div class="sub" id="weekly-cap">
+    <h3>Weekly limit on emails to everyone</h3>
+    <p>At most <b>3</b> announcements to Everyone can be emailed per week (Monday–Sunday, Eastern), counting all staff together. With Everyone + email ticked you see “2 of 3 all-member emails left this week (resets Monday)”. When none are left, the email box is greyed out for Everyone: post it in the app, or email one campus or one person (never limited). A cancelled announcement gives its slot back. <span class="who chair">Chair</span> Change the limit in <span class="path">Admin → System → Announcement emails</span>.</p>
+  </div>
+  <div class="sub" id="cancel-window">
+    <h3>10-minute cancel window</h3>
+    <p>An announcement with email shows in the app right away, but its emails wait <b>10 minutes</b>: “Sent to the app. Emails go out in 10 minutes — you can cancel until then.” In <b>Recently sent</b>, the sender and Chairs see <b>Cancel · 8 min left</b>. Cancelling stops every email and removes the message from everyone’s app; it then shows “Cancelled by {name}”. Once the window ends or an email went out (“Already sending — can’t cancel”), it can’t be undone. App-only messages can’t be cancelled, so check them before sending.</p>
+  </div>
+  <div class="sub" id="feedback">
+    <h3>Feedback and problem reports</h3>
+    <ul>
+      <li><span class="path">Admin → Feedback</span> collects general feedback and prize ideas. Mark items reviewed when handled. People can send feedback anonymously.</li>
+      <li><b>🐞 Report a problem</b> (in Help, in Me, and on the “Oops, a glitch!” screen) lands here as <b>Bug / problem</b>, with what they were doing and a <b>Technical details</b> block (page, app version, browser, screen size, online/offline, theme, time, last errors). No passwords, emails or login tokens are included.</li>
+    </ul>
+  </div>
+  <p class="totop"><a href="#top">↑ Back to top</a></p>
+</section>
+
+<section class="doc" id="emails" aria-labelledby="emails-t">
+  <h2 id="emails-t"><span class="h-emoji" aria-hidden="true">✉️</span>Emails</h2>
+  <div class="sub" id="email-basics">
+    <h3>How YACquest emails work</h3>
+    <ul>
+      <li><b>One email per person.</b> Nobody sees anyone else’s address. Emails open with “Hi {first name},” and come from <b>YACquest · NCSSM Young Alumni</b> (the YAC Gmail).</li>
+      <li>Sent every 10 minutes, about 20 a minute, by the <code>send-emails</code> function.</li>
+      <li>Times say <b>ET</b> (“Reminder: Trivia Night starts at 7:00 PM ET”). Subjects never have emoji or “URGENT”.</li>
+      <li>There is no weekly email to participants.</li>
+    </ul>
+  </div>
+  <div class="sub" id="email-choices">
+    <h3>Email choices (per type)</h3>
+    <p>Each person picks in <span class="path">Me → Settings → Emails</span>: <b>Announcements</b>, <b>Event reminders and thank-yous</b> and <b>Yearly Wrapped</b>. Sign-up has one box, “Email me YACquest updates”, that sets all three. Account emails (confirmation, password reset) and staff emails don’t depend on them. Staff see a person’s choices in Players (“Emails: Announcements on · Events off · Wrapped on”) and in Announce → One person.</p>
+  </div>
+  <div class="sub" id="unsubscribe">
+    <h3>Unsubscribe</h3>
+    <ul>
+      <li>Every participant email ends with “Unsubscribe from these in one click” for <b>that kind</b> of email, no login needed. The page then offers “Also turn off all YACquest emails” and, when logged in, “Turn … emails back on”. Gmail’s own Unsubscribe button does the same.</li>
+      <li>People can also email the YAC Gmail with the subject <b>unsubscribe</b>. YACquest turns all their emails off within about 10 minutes and files it under <b>YACquest unsubscribes</b>. Requests it can’t match to an account stay unread under <b>YACquest unsubscribes/unmatched</b>: handle those by hand. YACquest never replies.</li>
+      <li>Unsubscribing never touches points. Staff emails say “Manage these in Admin → System” instead.</li>
+    </ul>
+  </div>
+  <div class="sub" id="fill-ins">
+    <h3>Fill-ins</h3>
+    <p>In Announce → <b>Insert ▾</b>, click where you want it, then pick one. Each person gets their own value. The <b>Preview</b> shows a sample person or the person you picked.</p>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Email fill-ins"><table>
+      <thead><tr><th scope="col">Fill-in</th><th scope="col">Becomes</th></tr></thead>
+      <tbody>
+        <tr><td><code>{first_name}</code></td><td>Their first name (or “friend”)</td></tr>
+        <tr><td><code>{name}</code></td><td>Their display name</td></tr>
+        <tr><td><code>{campus}</code></td><td>Duke / UNC / NC State</td></tr>
+        <tr><td><code>{campus_pun}</code></td><td>A friendly line for their campus</td></tr>
+        <tr><td><code>{points}</code></td><td>Their points this year</td></tr>
+        <tr><td><code>{points_to_goal}</code></td><td>Points left to 350 (0 once they made it)</td></tr>
+        <tr><td><code>{next_stop}</code></td><td>Next treasure-map stop, e.g. Camp (100 pts)</td></tr>
+        <tr><td><code>{next_event}</code></td><td>Their next event with the date, or “the next YAC event”</td></tr>
+        <tr><td><code>{friend_code}</code></td><td>Their friend code</td></tr>
+      </tbody>
+    </table></div>
+    <details class="more">
+      <summary>Campus pun lines</summary>
+      <div>
+        <p>One of 4 lines per campus, the same for everyone at that campus in one send, rotating between sends. All school spirit, no rivalry jokes.</p>
+        <ul>
+          <li><b>Duke</b>: “Go Blue Devils — see you soon!”, “From the Gothic Wonderland to YAC: welcome back!”, “Duke’s got spirit — bring it to the next event!”, “Forever Duke, forever NCSSM.”</li>
+          <li><b>UNC</b>: “Go Heels!”, “Carolina blue skies ahead 💙”, “Heel yeah, see you there!”, “Ram-arkable things happen when Tar Heels show up.”</li>
+          <li><b>NC State</b>: “Go Pack!”, “Howl about joining us?”, “Wolfpack, roll call! 🐾”, “Think and Do — and come hang with YAC!”</li>
+        </ul>
+      </div>
+    </details>
+  </div>
+  <div class="sub" id="email-budget">
+    <h3>Daily budget</h3>
+    <p>Free Gmail allows about 500 emails a day, so YACquest sends at most <b>450 in any 24 hours</b>. <span class="path">Admin → System → Email sending</span> shows e.g. “Today: 132 / 450 sent · 40 waiting · next batch in ~6 min”. The last 50 of the day are kept for prize alerts and reminders, so those always go out; announcements wait.</p>
+    <div class="table-wrap stack" tabindex="0" role="region" aria-label="Email order and expiry"><table>
+      <thead><tr><th scope="col">Email</th><th scope="col">Order</th><th scope="col">Too late after…</th></tr></thead>
+      <tbody>
+        <tr><td>Prize alerts, test email</td><td class="c">1</td><td>never (always sent)</td></tr>
+        <tr><td>Weekly report</td><td class="c">1</td><td>the end of that day</td></tr>
+        <tr><td>Event reminder</td><td class="c">2</td><td>the event starts</td></tr>
+        <tr><td>Event follow-up</td><td class="c">3</td><td>3 days after the event ends</td></tr>
+        <tr><td>Announcement</td><td class="c">4</td><td>3 days (or when an upcoming event it names starts)</td></tr>
+        <tr><td>Wrapped</td><td class="c">5</td><td>the end of the quest year</td></tr>
+      </tbody>
+    </table></div>
+    <p>An email that would arrive too late is never sent late: the log shows “Skipped — too late (budget)”. If you see many, send fewer email announcements.</p>
+  </div>
+  <div class="sub" id="email-health">
+    <h3>Email health banner</h3>
+    <p>The Admin dashboard (admins and Chairs) shows a <b>red</b> or <b>amber</b> box only when something’s wrong with email, each problem with a “What to do” line. No box = all good. <span class="path">Admin → System → Email sending</span> shows one line, e.g. “Email health: all good · last run 3 min ago”, and the weekly report has an “Email health” line.</p>
+    <ul>
+      <li><b>Red</b>: the sender hasn’t run in an hour; Gmail rejected the login; the last 3 runs sent nothing while emails waited.</li>
+      <li><b>Amber</b>: the bounce/unsubscribe check can’t reach Gmail (IMAP off); emails stuck for over 2 hours; more than 20 member emails this week with no opens or clicks; today’s budget over 90% used.</li>
+    </ul>
+    <p>Each reason and its fix: <a href="#fix-email-health">The email health banner is red or amber</a>. If you can’t fix it, screenshot the box and send it to a Chair.</p>
+  </div>
+  <div class="sub" id="email-stats">
+    <h3>Email stats and tracking</h3>
+    <p><span class="path">Admin → Stats → Email → Details</span> (or System → Email sending → Email stats): for the last 7 or 30 days, sent, delivered, opened, clicked, click-through rate, bounced, unsubscribed, skipped and cancelled, with a chart per day. Tap an email to see who got it, opened it and clicked which link, with ⬇ CSV. <span class="path">Players → a person → Emails</span> lists what we sent them.</p>
+    <p>Only participant emails record opens (a tiny image) and clicks, with the time, the link and a short device description; never an IP address or location. Opens are approximate (Apple Mail preloads images, Gmail caches them, some apps block them). Clicks are reliable. Tracking needs the <code>email-track</code> function.</p>
+  </div>
+  <div class="sub" id="bounces">
+    <h3>Bounces</h3>
+    <p>When an address doesn’t exist, Gmail sends a “Delivery Status Notification” to the YAC Gmail. YACquest reads those (label <b>YACquest bounces</b>) and marks the email Bounced. After 2 bounces it stops emailing that address: Players shows <b>Bouncing email</b>, and the person sees a banner in Me. Once fixed, tap <b>Address fixed: try again</b> (or they tap <b>My email works now</b>). “Bounce checking off” in System means IMAP is off in the YAC Gmail; sending still works.</p>
+  </div>
+  <div class="sub" id="winner-email">
+    <h3>Winner emails</h3>
+    <p>Winner emails never contain delivery details (no address, phone or personal email). The details are only in <span class="path">Admin → Prizes</span>, which only Chairs can open. See <a href="#prize-winners">When someone wins</a>.</p>
+  </div>
+  <div class="sub" id="spam">
+    <h3>Landing in spam</h3>
+    <p>New senders on a free Gmail often start in Spam or Promotions. Ask early users to tap <b>Not spam</b> and add the YAC Gmail to their contacts. Warm up by emailing one campus at a time at first. The long-term fix is a custom domain with a proper email service (SPF, DKIM, DMARC).</p>
+  </div>
+  <p class="totop"><a href="#top">↑ Back to top</a></p>
+</section>
+
+<section class="doc" id="wardrobe" aria-labelledby="wardrobe-t">
+  <h2 id="wardrobe-t"><span class="h-emoji" aria-hidden="true">👕</span>Wardrobe, Collection and holidays</h2>
+  <div class="sub" id="wardrobe-access">
+    <h3>Wardrobe button</h3>
+    <p>Hats, accessories and backgrounds are unlocked by badges, point milestones, events and holidays, and show on the leaderboard. Ways in: the gold <b>👕 Wardrobe</b> pill next to the character on Home (with a <b>NEW</b> tag while there’s an unseen event outfit), tapping your avatar in Me (it has a little pencil), or <span class="path">Prize → Wardrobe</span>.</p>
+  </div>
+  <div class="sub" id="collection">
+    <h3>The Collection</h3>
+    <p><span class="path">Prize → Wardrobe → ⭐ Collection</span> (the first tab) puts every limited event outfit and every seasonal item on one shelf, grouped by campaign or holiday, with a “Collected 9 / 11” counter. It’s compact and sorted by date:</p>
+    <ul>
+      <li><b>Open now</b> (“Closes in N days”) and <b>Opening soon</b> (within 30 days, “Opens in N days”) at the top.</li>
+      <li><b>Coming later this year</b> and <b>Past · returns next year</b> are folded into one row each: tap to open, then tap a holiday to see its items and what it honors.</li>
+      <li>Tap an owned piece to try it on. Owned seasonal and limited pieces also appear under Hats, Jewelry and Backgrounds (limited ones marked “★ Collection”, holiday ones “Wear until Dec 31”).</li>
+    </ul>
+  </div>
+  <div class="sub" id="seasonal">
+    <h3>Seasonal items: wearable only in their window</h3>
+    <ul>
+      <li>Seasonal items are free for everyone (staff too) while the holiday lasts. People who open the app during the window get them to keep.</li>
+      <li>They can only be <b>worn during their holiday’s window</b>. Outside it they’re greyed with a dashed border and “<b>Back Dec 1</b>”, and an outfit wearing one simply stops showing it. The Collection says “Yours: wear it again {dates}”.</li>
+      <li>Each item has an <b>About this item</b> note (tap, or press and hold) explaining what it honors. They never change points.</li>
+    </ul>
+  </div>
+  <div class="sub" id="edition-stars">
+    <h3>Edition stars and “New this year”</h3>
+    <ul>
+      <li>Each season (Jul 1 – Jun 30) someone opens the app during a holiday’s window is recorded. Owned tiles show tiny gold <b>edition stars</b>: “★ 26” = collected in 2026–27, up to 3 stars, then “★×4”. The About sheet lists “Collected: 2026–27 · 2027–28”.</li>
+      <li>Brand-new items get a gold <b>NEW THIS YEAR</b> ribbon in their first season, and the holiday row shows “1 new”. No current item is new in 2026–27.</li>
+    </ul>
+  </div>
+  <div class="sub" id="costumes">
+    <h3>Costumes replace built-in pieces</h3>
+    <p>Characters have built-in pieces (the knight’s helmet, the mage’s hat, the ranger’s hood, the yak’s bell collar). A wardrobe item that sits in the same place <b>replaces</b> the built-in piece instead of stacking on top. Take the item off and the piece comes back.</p>
+  </div>
+  <div class="sub" id="holiday-windows">
+    <h3>Holiday windows</h3>
+    <p>All dates are New York time, inclusive.</p>
+    <div class="table-wrap stack" tabindex="0" role="region" aria-label="Holiday windows"><table>
+      <thead><tr><th scope="col">Holiday</th><th scope="col">Items</th><th scope="col">2026–27 window</th></tr></thead>
+      <tbody>
+        <tr><td>Indigenous Peoples’ Day</td><td>Land of the Longleaf background</td><td>Around the 2nd Monday of October (first in Oct 2027)</td></tr>
+        <tr><td>Día de los Muertos</td><td>Cempasúchil Crown, Papel Picado</td><td>Oct 25 – Nov 9</td></tr>
+        <tr><td>Diwali</td><td>Diya, Rangoli &amp; Diyas</td><td>Nov 1–30 (2027: from Oct 22)</td></tr>
+        <tr><td>Thanksgiving</td><td>Harvest Scarf, Autumn Harvest</td><td>Nov 1–30</td></tr>
+        <tr><td>Native American Heritage Month</td><td>Three Sisters Garden background</td><td>Nov 1–30</td></tr>
+        <tr><td>Hanukkah</td><td>Festival of Lights background, Dreidel</td><td>Nov 30 – Dec 31</td></tr>
+        <tr><td>Christmas</td><td>Snowy Pine &amp; Lights, Cozy Holiday Hat, Candy Cane</td><td>Dec 1–31</td></tr>
+        <tr><td>Kwanzaa</td><td>Kinara Glow, Kikombe cha Umoja (Unity Cup), Zawadi (Gift), Red, Black &amp; Green Scarf</td><td>Dec 1 – Jan 8</td></tr>
+        <tr><td>Winter Solstice</td><td>Longest Night background, Starlight Lantern</td><td>Dec 1–31</td></tr>
+        <tr><td>New Year’s</td><td>New Year’s Party Hat, Party Popper, Midnight Fireworks</td><td>Dec 1 – Jan 7</td></tr>
+        <tr><td>Three Kings Day</td><td>Rosca de Reyes background</td><td>Dec 1 – Jan 13</td></tr>
+        <tr><td>Lunar New Year</td><td>Lanterns &amp; Fireworks background, Red Envelope</td><td>Dec 1 – Feb 20 (Year of the Goat)</td></tr>
+      </tbody>
+    </table></div>
+    <p>Every winter holiday opens on Dec 1 (Hanukkah Nov 30), so people get several notifications at the start of December.</p>
+    <div class="callout chair" role="note"><span class="callout-label">Chair only</span>Check the Hanukkah, Winter Solstice, Diwali and Lunar New Year dates every year. The dates live in two places (the app’s settings and the database) and a developer changes both together. Before promoting each holiday, ask the matching campus group to review the art and the About text (for example Hillel, the Black Student Alliance / Black Student Movement, Latinx and Asian student associations, and Native student groups for the Native American Heritage Month background).</div>
+  </div>
+  <p class="totop"><a href="#top">↑ Back to top</a></p>
+</section>
+
+<section class="doc" id="fun" aria-labelledby="fun-t">
+  <h2 id="fun-t"><span class="h-emoji" aria-hidden="true">🎉</span>The fun parts (good to know when people ask)</h2>
+  <ul>
+    <li><b>Treasure map</b> on Home: the person’s character walks toward 350, with a celebration at each checkpoint.</li>
+    <li><b>Badges</b> (16) are earned automatically, e.g. Campus Explorer for checking in at Duke, UNC and NC State events, and Hot Streak for 3 months in a row.</li>
+    <li><b>Adventurer of the Month</b> on Home: last month’s top point earner, who also gets the badge. Until a month has a winner it shows who’s leading. Ties go to whoever reached the total first.</li>
+    <li><b>Campus Cup</b> on Ranks: ranked by points per member, so a smaller campus can win.</li>
+    <li><b>Sounds</b> play when people earn points; they can turn them off under Me.</li>
+    <li><b>Add as an app</b>: the 📲 App button on Home shows how to put YACquest on a phone’s home screen. Free, no app store.</li>
+    <li><b>Welcome tour</b>: 4 steps after the first login (staff get a 5th about the Admin tab). Replay from <span class="path">Me → 🧭 Replay the tour</span> or Help.</li>
+    <li><b>My friends</b> (Me, or tap the friend code on Home): who joined with your code, whether they came to an event, how many of the 3 bonuses are used, and Copy / Share.</li>
+    <li><b>My Quest Card</b>: a story-sized image of their character, points and badges to share.</li>
+  </ul>
+  <p class="totop"><a href="#top">↑ Back to top</a></p>
+</section>
+
+<section class="doc" id="participant-faq" aria-labelledby="participant-faq-t">
+  <h2 id="participant-faq-t"><span class="h-emoji" aria-hidden="true">💬</span>Common questions from participants</h2>
+  <div class="sub" id="faq-confirm">
+    <h3>“Do I have to confirm my email?”</h3>
+    <p>Not to play: new accounts are in right away. Confirming locks in their points, makes them eligible for a prize spot, and lets event emails reach them. The link arrives within about 10 minutes (check Spam/Promotions) and works for 7 days. See <a href="#verify-bar">the red bar</a>.</p>
+  </div>
+  <div class="sub" id="faq-login">
+    <h3>“I can’t log in.”</h3>
+    <p><b>Forgot password</b> on the login page sends a reset link.</p>
+  </div>
+  <div class="sub" id="faq-points">
+    <h3>“My points aren’t showing.”</h3>
+    <p>Screenshots and photos stay pending until an admin reviews them. Check-ins count instantly.</p>
+  </div>
+  <div class="sub" id="faq-digital">
+    <h3>“Why can’t I submit another digital action?”</h3>
+    <p>The weekly limit (1 per week) was already used.</p>
+  </div>
+  <div class="sub" id="faq-delete">
+    <h3>“How do I delete my account?”</h3>
+    <p><span class="path">Me → Account</span> (red, at the bottom) → <b>Delete my account</b>, then type their username. It deletes their login, profile, points, check-ins, RSVPs, uploads, notifications and feedback, and can’t be undone. Prize winners can’t delete until their gift card is delivered and marked fulfilled.</p>
+  </div>
+  <div class="sub" id="faq-privacy">
+    <h3>“What do you do with my data?”</h3>
+    <p>Send them the <a href="../#/privacy">Privacy page</a> (also linked from Login, Sign-up, Help and Me). It’s a plain-language summary, pending review by the NCSSM Foundation.</p>
+  </div>
+  <div class="sub" id="faq-broken">
+    <h3>“Something’s broken.”</h3>
+    <p>Ask them to tap <b>🐞 Report a problem</b> on the screen where it happened; the report tells you the page and app version. For anything else, the <b>Help</b> button in the app emails the YACquest Chairs.</p>
+  </div>
+  <p class="totop"><a href="#top">↑ Back to top</a></p>
+</section>
+
+<section class="doc" id="technical" aria-labelledby="technical-t">
+  <h2 id="technical-t"><span class="h-emoji" aria-hidden="true">🛠️</span>Updates and deploys</h2>
+  <p>For YACquest Chairs and developers. Everyone else can skip this.</p>
+  <div class="sub" id="glitch-recovery">
+    <h3>Automatic recovery after updates</h3>
+    <p>After a deploy, a phone may still run the old version for a few minutes. When the app notices its files changed, it <b>reloads itself once with fresh files</b> (at most once a minute, so it can’t loop). People with the app open also get “New version available — Refresh”. If a screen still fails, the “Oops, a glitch!” screen offers <b>Reload the app</b>, <b>Go to Home</b> and <b>🐞 Report a problem</b>. Points and progress are always safe.</p>
+  </div>
+  <div class="sub" id="migrations">
+    <h3>Database updates</h3>
+    <div class="callout supa" role="note"><span class="callout-label">Needs Supabase</span>A YACquest Chair with access to the Supabase project.</div>
+    <ol class="steps">
+      <li>Supabase → <b>SQL Editor → New query</b>.</li>
+      <li>Paste the <b>whole</b> new file from <code>supabase/migrations/</code> → <b>Run</b>. It should finish with “Success”.</li>
+      <li>Several new files? Run them <b>in number order</b>. Each only needs to run once, but re-running is safe.</li>
+      <li>Run the database update <b>before</b> deploying the app that needs it. Updates are additive, so the live app keeps working in between.</li>
+    </ol>
+  </div>
+  <div class="sub" id="edge-functions">
+    <h3>Edge Functions</h3>
+    <p>Two functions run in Supabase: <code>send-emails</code> (run every 10 minutes by <span class="path">Integrations → Cron</span>) and <code>email-track</code> (opens, clicks and one-click unsubscribe).</p>
+    <ol class="steps">
+      <li>Supabase → <b>Edge Functions</b> → open the <b>existing</b> function.</li>
+      <li><b>Code</b> → replace everything with the new file from <code>supabase/functions/&lt;name&gt;/index.ts</code> → <b>Deploy</b>.</li>
+      <li>For <code>email-track</code>, check <b>Verify JWT</b> is still <b>OFF</b>.</li>
+    </ol>
+    <div class="callout warn" role="note"><span class="callout-label">Heads-up</span>Don’t create a new function with a slightly different name: the app and emails call these exact names. The Gmail app password lives in <span class="path">Edge Functions → Secrets</span> as <code>SMTP_PASS</code>; never paste it anywhere else.</div>
+  </div>
+  <div class="sub" id="deploy">
+    <h3>Deploying the app</h3>
+    <ol class="steps">
+      <li>Open the repo in <b>GitHub Desktop</b>, check the changed files, write a short summary.</li>
+      <li><b>Commit to main</b>, then <b>Push origin</b>.</li>
+      <li>GitHub Actions builds and publishes the site to GitHub Pages in a few minutes (repo → <b>Actions</b> shows a green tick). This guide is published with it, at <code>/YACquest/guide/</code>.</li>
+    </ol>
+  </div>
+  <div class="sub" id="backups">
+    <h3>Backups and emergencies</h3>
+    <ul>
+      <li><span class="who chair">Chair</span> Once a month: <span class="path">Admin → System → Export ledger CSV</span>, saved to the YAC Drive.</li>
+      <li>Free Supabase projects pause after 7 days with no activity; any login wakes it.</li>
+      <li>A Chair lost access? Another Chair can promote someone in Team; if nobody can, a Supabase owner can set the role in the SQL Editor (see SETUP.md). Never more than 6 Chairs.</li>
+    </ul>
+  </div>
+  <p class="totop"><a href="#top">↑ Back to top</a></p>
+</section>
+
+</main>
+</div>
+
+<footer class="foot">
+  <div class="foot-in">
+    <p>Last updated <time datetime="2026-12-01">December 1, 2026</time> · For YAC admins and YACquest Chairs</p>
+    <p><a href="../">← Back to the YACquest app</a></p>
+  </div>
+</footer>
+</body>
+</html>

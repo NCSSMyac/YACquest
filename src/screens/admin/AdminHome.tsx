@@ -27,6 +27,7 @@ import { PaceCard } from './PaceViews';
 import { EndOfYearCard } from './EndOfYear';
 import { wrappedWindow } from '../../lib/wrapped';
 import { cachedEmailHealth, emailHealthBanner } from '../../lib/emailHealth';
+import { AdminGuideTile } from '../../components/AdminGuideLink';
 
 const WIDE_QUERY = '(min-width: 820px)';
 
@@ -85,6 +86,7 @@ export default function AdminHome() {
       <EmailHealthBanner isChair={isChair} />
       <Greeting name={greetingName(user?.displayName)} isChair={isChair} />
       <QuickNav sections={sections} badge={badge} />
+      <AdminGuideTile />
       {wide ? (
         <div className="dash-cols">
           <div className="stack">{[...eoy, cards.hero, cards.event, cards.score, cards.cup]}</div>

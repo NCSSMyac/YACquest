@@ -4,7 +4,6 @@
  * '.' is transparent. Coordinates are in the 32×32 character grid.
  */
 import type { AvatarId } from '../../types';
-import { GRIDS } from '../Sprite';
 import { SEASONAL_ACCESSORY_ART, SEASONAL_HAT_ART, SEASONAL_PALETTE, type SeasonalArt } from './seasonalArt';
 import type { VecArt } from './vector';
 import { LIMITED_ACCESSORY_ART, LIMITED_HAT_ART, LIMITED_PALETTE } from './limitedArt';
@@ -202,7 +201,7 @@ export const HAT_ANCHOR: Record<AvatarId, { x: number; y: number }> = {
   dragon: { x: 16, y: 4 },
   knight: { x: 16, y: 4 },
   mage: { x: 16, y: 9 },
-  ranger: { x: 16, y: 2 },
+  ranger: { x: 16, y: 4 },
 };
 
 /** Where an accessory's top-center lands. */
@@ -224,37 +223,15 @@ const NUDGE: Partial<Record<AvatarId, Record<string, { x?: number; y?: number }>
   golden_yak: { latte_aplus: { x: -1 } },
   // 0035 winter hats: same idea (the party hat's pom-pom and the holiday hat stay inside the frame)
   unicorn: { latte_aplus: { x: -1 }, cozy_beanie: { y: 1 }, new_year_hat: { y: 1 }, holiday_hat: { y: 1 } },
-  knight: { latte_aplus: { x: -1 }, cozy_beanie: { y: 1 }, new_year_hat: { y: 1 }, holiday_hat: { y: 1 } },
+  // the knight's free hand (its shield is replaced by held items) grips the scepter
+  knight: { latte_aplus: { x: -1 }, royal_scepter: { x: 2, y: 1 }, cozy_beanie: { y: 1 }, new_year_hat: { y: 1 }, holiday_hat: { y: 1 } },
   dragon: { latte_aplus: { x: -1, y: -1 }, cozy_beanie: { y: 1 }, new_year_hat: { y: 1 }, holiday_hat: { y: 1 } },
   mage: { latte_aplus: { x: -1, y: -1 } },
-  ranger: { latte_aplus: { x: -1, y: -1 }, cozy_beanie: { y: 3 }, new_year_hat: { y: 3 }, holiday_hat: { y: 3 } },
+  ranger: { latte_aplus: { x: -1, y: -1 }, cozy_beanie: { y: 1 }, new_year_hat: { y: 1 }, holiday_hat: { y: 1 } },
 };
 
 export function nudge(id: AvatarId, item: string) {
   return NUDGE[id]?.[item] ?? {};
 }
 
-// Mage wears a wizard hat already; with another hat equipped we show the mage with white hair instead.
-const MAGE_HAIR: Record<number, string> = {
-  9: '...........kkkkkkkkkk..',
-  10: '..........khhhhhhhhhhk.',
-  11: '.........khhhhhhhhhhhhk',
-  12: '.........khhHhhhhhhHhhk',
-  13: '.........khhhiiiiiihhhk',
-  14: '.........khhiiiiiiiihhk',
-};
-
-let mageBare: string[] | null = null;
-/** The mage without the wizard hat (keeps the staff + orb). */
-export function mageWithoutHat(): string[] {
-  if (mageBare) return mageBare;
-  const src = GRIDS.mage;
-  mageBare = src.map((row, y) => {
-    if (y > 14) return row;
-    const left = (MAGE_HAIR[y] ?? '').padEnd(23, '.');
-    let right = row.slice(23).replace(/[pPg]/g, '.');
-    if (y >= 11 && right[2] === '.') right = right.slice(0, 2) + 'k' + right.slice(3);
-    return left + right;
-  });
-  return mageBare;
-}
+// The mage's own hat, the knight's helmet, the ranger's hood… are built-in pieces (pieces.ts): a worn hat replaces them.

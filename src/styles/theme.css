@@ -1719,3 +1719,17 @@ body.takeover-open .verify-bar { display: none; }
 :root[data-theme='dark'] .ed-collected-star { color: var(--gold-300); }
 /* the hint on a selected (gold) slot tile stays readable in dark mode */
 .wd-tile[aria-checked='true'] .muted { color: #3b2f0b; }
+
+/* Admin guide tile (dashboard + System): opens /guide/ in a new tab */
+.guide-tile {
+  display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 10px 14px;
+  background: var(--surface); color: var(--text); border: var(--px) solid var(--border); box-shadow: 0 3px 0 var(--navy-900);
+  text-decoration: none; position: relative; top: 0; transition: top 0.05s, box-shadow 0.05s;
+}
+.guide-tile:hover { border-color: var(--blue-500); }
+.guide-tile:active { top: 3px; box-shadow: none; }
+.guide-tile-emoji { font-size: 24px; line-height: 1; flex: none; }
+.guide-tile-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.guide-tile-title { font-family: var(--font-pixel); font-size: 13px; text-transform: uppercase; letter-spacing: 0.3px; }
+.guide-tile-blurb { font-size: 14px; color: var(--muted); }
+.guide-tile-go { font-weight: 800; font-size: 18px; flex: none; }

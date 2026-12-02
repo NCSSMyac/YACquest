@@ -3558,17 +3558,22 @@ insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data) value
   (t.u('w1'), 'w1@example.edu', now(), '{"handle":"wrap1","display_name":"Wren One","campus":"duke","avatar":"yak"}'),
   (t.u('w2'), 'w2@example.edu', now(), '{"handle":"wrap2","display_name":"Wes Two","campus":"unc","avatar":"knight"}'),
   (t.u('w3'), 'w3@example.edu', now(), '{"handle":"wrap3","display_name":"Wu Three","campus":"duke","avatar":"mage"}');
+-- Dates are relative to today (this month m1 and next month m2, New York time) so no month of this
+-- fixture is ever "final" in monthly_standings(): with fixed Nov/Dec 2026 dates, w1 became last
+-- month's Adventurer of the Month (an extra, correct monthly_star badge) once December 2026 began.
+select to_char(date_trunc('month', now() at time zone 'America/New_York'), 'YYYY-MM-DD') as wm1,
+       to_char(date_trunc('month', now() at time zone 'America/New_York') + interval '1 month', 'YYYY-MM-DD') as wm2 \gset
 insert into events (id, cycle_id, title, campus, kind, location, starts_at, ends_at, activity_id) values
-  ('00000000-0000-0000-0000-0000000028e1', active_cycle_id(), 'Duke Mixer', 'duke', 'active', 'Gardens', '2026-11-14 18:00-05', '2026-11-14 20:00-05', 'home_event'),
-  ('00000000-0000-0000-0000-0000000028e2', active_cycle_id(), 'Big Gala', 'unc', 'high_impact', 'Pit', '2026-12-05 18:00-05', '2026-12-05 21:00-05', 'cross_campus_event'),
-  ('00000000-0000-0000-0000-0000000028e3', active_cycle_id(), 'Duke Trivia', 'duke', 'active', 'Bryan', '2026-12-12 18:00-05', '2026-12-12 20:00-05', 'home_event');
+  ('00000000-0000-0000-0000-0000000028e1', active_cycle_id(), 'Duke Mixer', 'duke', 'active', 'Gardens', (:'wm1'::date + time '18:00' + interval '13 days') at time zone 'America/New_York', (:'wm1'::date + time '20:00' + interval '13 days') at time zone 'America/New_York', 'home_event'),
+  ('00000000-0000-0000-0000-0000000028e2', active_cycle_id(), 'Big Gala', 'unc', 'high_impact', 'Pit', (:'wm2'::date + time '18:00' + interval '4 days') at time zone 'America/New_York', (:'wm2'::date + time '21:00' + interval '4 days') at time zone 'America/New_York', 'cross_campus_event'),
+  ('00000000-0000-0000-0000-0000000028e3', active_cycle_id(), 'Duke Trivia', 'duke', 'active', 'Bryan', (:'wm2'::date + time '18:00' + interval '11 days') at time zone 'America/New_York', (:'wm2'::date + time '20:00' + interval '11 days') at time zone 'America/New_York', 'home_event');
 insert into ledger (cycle_id, user_id, amount, source, activity_id, ref_id, reason, created_at) values
-  (active_cycle_id(), t.u('w1'), 20, 'checkin', 'home_event', '00000000-0000-0000-0000-0000000028e1', 'Checked in', '2026-11-14 18:30-05'),
-  (active_cycle_id(), t.u('w1'), 35, 'checkin', 'cross_campus_event', '00000000-0000-0000-0000-0000000028e2', 'Checked in', '2026-12-05 18:30-05'),
-  (active_cycle_id(), t.u('w1'), 20, 'checkin', 'home_event', '00000000-0000-0000-0000-0000000028e3', 'Checked in', '2026-12-12 18:30-05'),
-  (active_cycle_id(), t.u('w1'), 35, 'referral', 'bring_new_alum', t.u('w3')::text, 'Brought a new alum', '2026-12-12 18:31-05'),
-  (active_cycle_id(), t.u('w2'), 20, 'checkin', 'home_event', '00000000-0000-0000-0000-0000000028e1', 'Checked in', '2026-11-14 18:40-05'),
-  (active_cycle_id(), t.u('admin'), 500, 'manual', null, null, 'Staff points (never ranked)', '2026-11-20 12:00-05');
+  (active_cycle_id(), t.u('w1'), 20, 'checkin', 'home_event', '00000000-0000-0000-0000-0000000028e1', 'Checked in', (:'wm1'::date + time '18:30' + interval '13 days') at time zone 'America/New_York'),
+  (active_cycle_id(), t.u('w1'), 35, 'checkin', 'cross_campus_event', '00000000-0000-0000-0000-0000000028e2', 'Checked in', (:'wm2'::date + time '18:30' + interval '4 days') at time zone 'America/New_York'),
+  (active_cycle_id(), t.u('w1'), 20, 'checkin', 'home_event', '00000000-0000-0000-0000-0000000028e3', 'Checked in', (:'wm2'::date + time '18:30' + interval '11 days') at time zone 'America/New_York'),
+  (active_cycle_id(), t.u('w1'), 35, 'referral', 'bring_new_alum', t.u('w3')::text, 'Brought a new alum', (:'wm2'::date + time '18:31' + interval '11 days') at time zone 'America/New_York'),
+  (active_cycle_id(), t.u('w2'), 20, 'checkin', 'home_event', '00000000-0000-0000-0000-0000000028e1', 'Checked in', (:'wm1'::date + time '18:40' + interval '13 days') at time zone 'America/New_York'),
+  (active_cycle_id(), t.u('admin'), 500, 'manual', null, null, 'Staff points (never ranked)', (:'wm1'::date + time '12:00' + interval '19 days') at time zone 'America/New_York');
 -- Wrapped is not open yet (cycle ends in 30 days → opens in ~23)
 update cycles set ends_at = now() + interval '30 days' where is_active;
 :as_w1
@@ -3593,8 +3598,10 @@ do $$ declare w jsonb := my_wrapped()::jsonb; begin
   perform t.eq((w->>'eventsAttended')::int, 3, '0028 wrapped: 3 events');
   perform t.eq(w->>'favoriteCampus', 'duke', '0028 wrapped: favorite campus (2 of 3 at Duke)');
   perform t.eq(w->>'favoriteKind', 'active', '0028 wrapped: favorite event type');
-  perform t.eq(w->'bestMonth', '{"month": "2026-12", "points": 90}'::jsonb, '0028 wrapped: best month = December (35 + 20 + 35)');
-  perform t.eq((w->>'bestStreak')::int, 2, '0028 wrapped: longest streak Nov → Dec = 2 months');
+  perform t.eq(w->'bestMonth', jsonb_build_object('month', to_char(date_trunc('month', now() at time zone 'America/New_York') + interval '1 month', 'YYYY-MM'), 'points', 90),
+               '0028 wrapped: best month = next month (35 + 20 + 35)');
+  perform t.eq((w->>'bestStreak')::int, 2, '0028 wrapped: longest streak this month → next month = 2 months');
+  perform t.ok(not (w->'earnedBadgeIds' ? 'monthly_star'), '0028 wrapped: no month of the fixture is final yet (date-independent)');
   perform t.eq((w->>'friendsBrought')::int, 1, '0028 wrapped: friends brought');
   perform t.ok(w->'earnedBadgeIds' ? 'big_moment' and w->'earnedBadgeIds' ? 'recruiter' and (w->>'badgesEarned')::int = 3, '0028 wrapped: badges earned');
   perform t.eq(w->'rarestBadge', '{"id": "recruiter", "pct": 34, "holders": 1}'::jsonb, '0028 wrapped: rarest badge (1 of 3 players → 34%)');

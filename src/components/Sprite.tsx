@@ -262,8 +262,9 @@ export const GRIDS: Record<AvatarId, string[]> = {
  * STAFF ONLY (0020): the Legendary Golden Yak. It is the regular yak pixel-for-pixel (same silhouette,
  * horns, fringe, snout, legs) recolored gold, with a little shading, shine and a gem on a royal collar.
  * Never offered to participants (see AVATAR_IDS vs LEGENDARY_AVATARS in src/lib/staffRewards.ts).
+ * Also builds the collarless golden body (cosmetics/pieces.ts) from the collarless yak body.
  */
-function goldenYak(yak: string[]): string[] {
+export function goldenYak(yak: string[], collarGem = true): string[] {
   const EYES = new Set(['10,13', '11,13', '20,13', '21,13', '10,14', '11,14', '20,14', '21,14', '10,15', '11,15', '20,15', '21,15']);
   const MAP: Record<string, string> = { k: 'd', B: 'j', F: 'l', f: 't', g: 'z' };
   const rows = yak.map((row, y) =>
@@ -287,9 +288,11 @@ function goldenYak(yak: string[]): string[] {
   // shine glints (top-left lit)
   put([[10, 8], [9, 9], [6, 21]], 't');
   put([[10, 7], [8, 10], [5, 21], [6, 20]], 'w');
-  // gem tag on the royal collar (where the yak's bell tag hangs)
-  put([[16, 23], [15, 24], [16, 24]], 'N');
-  put([[15, 23]], 'w');
+  // gem tag on the royal collar (where the yak's bell tag hangs); the collarless body (cosmetics/pieces.ts) has none
+  if (collarGem) {
+    put([[16, 23], [15, 24], [16, 24]], 'N');
+    put([[15, 23]], 'w');
+  }
   return rows.map((r) => r.join(''));
 }
 GRIDS.golden_yak = goldenYak(GRIDS.yak);

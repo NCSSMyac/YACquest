@@ -1,11 +1,16 @@
 /**
- * Builds the pixel layers for a character wearing a look: background → character → accessory → hat.
+ * Builds the pixel layers for a character wearing a look: background → character → items, back to front
+ * (torso < neck < face < head-top < held; see REGION_Z in pieces.ts). The character layer leaves out any
+ * built-in piece (knight's helmet, mage's hat, ranger's hood, yak's collar…) whose region a drawn item covers,
+ * so the item replaces it instead of stacking on top (visibleBaseLayers()).
+ * Every avatar (Avatar.tsx and the canvas share/recap/Wrapped/quest cards) is drawn from these layers.
  * Pure data (no React) so tests and the art preview script can use it too.
  */
 import { CAMPUSES, type CampusId } from '../../config';
 import type { AvatarId, Look } from '../../types';
 import { GRIDS, PALETTE } from '../Sprite';
-import { ACCESSORY_ART, EXTRA_PALETTE, HAT_ANCHOR, HAT_ART, NECK_ANCHOR, SPARKLES, mageWithoutHat, nudge } from './art';
+import { ACCESSORY_ART, EXTRA_PALETTE, HAT_ANCHOR, HAT_ART, NECK_ANCHOR, SPARKLES, nudge } from './art';
+import { REGION_Z, characterGrid, drawnItems, itemRegions, visibleBaseLayers } from './pieces';
 import { FRAME, backgroundGrid, backgroundVec, campusPalette } from './backgrounds';
 import { drawVec, type VecArt } from './vector';
 import { EYE_ANCHOR, SIDE_ANCHOR, STAFF_ACCESSORY_ART, STAFF_HAT_ART } from './staffArt';
@@ -21,6 +26,10 @@ export interface Layer {
   twinkle?: number;
   /** 0034: draw this vector art (same units, top-left at x/y) instead of `grid`; `grid` is the pixel fallback. */
   vec?: VecArt;
+  /** The character layer: the built-in pieces drawn in it (pieces.ts). */
+  pieces?: string[];
+  /** A wardrobe item's layer: its id. */
+  item?: string;
 }
 
 export const ALL_COLORS: Record<string, string> = { ...PALETTE, ...EXTRA_PALETTE };
@@ -47,34 +56,41 @@ export function composeLayers(id: AvatarId, lookIn?: Look, at: Date | number | n
 
   // Staff-only items (0020) are looked up after the participant ones; the server decides who may wear them.
   const hat = look?.hat ? HAT_ART[look.hat] ?? STAFF_HAT_ART[look.hat] : undefined;
-  layers.push({ grid: char === 'mage' && hat ? mageWithoutHat() : GRIDS[char], x: 0, y: 0 });
+  const acc = look?.accessory;
+  const accDrawn = acc === 'sparkles' || (!!acc && !!(STAFF_ACCESSORY_ART[acc] ?? ACCESSORY_ART[acc]));
+  // only items that are really drawn here can replace a built-in piece (look is already wearable at `at`)
+  const pieces = visibleBaseLayers(char, drawnItems({ hat: hat ? look!.hat : undefined, accessory: accDrawn ? acc : undefined }, null));
+  layers.push({ grid: characterGrid(char, pieces), x: 0, y: 0, pieces });
 
-  if (look?.accessory === 'sparkles') {
-    for (const s of SPARKLES) layers.push({ grid: s.grid, x: s.x, y: s.y, twinkle: s.delay });
-  } else if (look?.accessory && STAFF_ACCESSORY_ART[look.accessory]) {
-    const art = STAFF_ACCESSORY_ART[look.accessory];
+  const items: (Layer & { z: number })[] = [];
+  const z = (item: string) => Math.max(0.5, ...itemRegions(item).map((r) => REGION_Z[r]));
+  if (acc === 'sparkles') {
+    for (const s of SPARKLES) items.push({ grid: s.grid, x: s.x, y: s.y, twinkle: s.delay, item: acc, z: z(acc) });
+  } else if (acc && STAFF_ACCESSORY_ART[acc]) {
+    const art = STAFF_ACCESSORY_ART[acc];
     const w = width(art.grid);
-    const n = nudge(char, look.accessory);
+    const n = nudge(char, acc);
+    let at: { x: number; y: number };
     if (art.anchor === 'eye') {
       const e = EYE_ANCHOR[char];
-      layers.push({ grid: art.grid, x: e.x - 2 + (n.x ?? 0), y: e.y - 2 + (n.y ?? 0) });
+      at = { x: e.x - 2, y: e.y - 2 };
     } else if (art.anchor === 'side') {
-      const e = SIDE_ANCHOR[char];
-      layers.push({ grid: art.grid, x: e.x + (n.x ?? 0), y: e.y + (n.y ?? 0) });
+      at = SIDE_ANCHOR[char];
     } else {
       const a = NECK_ANCHOR[char];
-      layers.push({ grid: art.grid, x: a.x - Math.floor(w / 2) + (n.x ?? 0), y: a.y + (art.sink ?? 0) + (n.y ?? 0) });
+      at = { x: a.x - Math.floor(w / 2), y: a.y + (art.sink ?? 0) };
     }
-  } else if (look?.accessory && ACCESSORY_ART[look.accessory]) {
-    const art = ACCESSORY_ART[look.accessory];
-    const n = nudge(char, look.accessory);
+    items.push({ grid: art.grid, x: at.x + (n.x ?? 0), y: at.y + (n.y ?? 0), item: acc, z: z(acc) });
+  } else if (acc && ACCESSORY_ART[acc]) {
+    const art = ACCESSORY_ART[acc];
+    const n = nudge(char, acc);
     if (art.anchor === 'side') {
-      // 0028 Diya: beside the character, on the left
+      // 0028 Diya and the other held pieces: beside the character, on the left
       const e = SIDE_ANCHOR[char];
-      layers.push({ grid: art.grid, x: e.x + (n.x ?? 0), y: e.y + (art.sink ?? 0) + (n.y ?? 0), vec: art.vec });
+      items.push({ grid: art.grid, x: e.x + (n.x ?? 0), y: e.y + (art.sink ?? 0) + (n.y ?? 0), vec: art.vec, item: acc, z: z(acc) });
     } else {
       const a = NECK_ANCHOR[char];
-      layers.push({ grid: art.grid, x: a.x - Math.floor(artW(art) / 2) + (n.x ?? 0), y: a.y + (art.sink ?? 0) + (n.y ?? 0), vec: art.vec });
+      items.push({ grid: art.grid, x: a.x - Math.floor(artW(art) / 2) + (n.x ?? 0), y: a.y + (art.sink ?? 0) + (n.y ?? 0), vec: art.vec, item: acc, z: z(acc) });
     }
   }
 
@@ -83,8 +99,11 @@ export function composeLayers(id: AvatarId, lookIn?: Look, at: Date | number | n
     const n = nudge(char, look.hat);
     // vector hats center exactly on the anchor column (x + 0.5 = middle of that pixel)
     const x = hat.vec ? a.x + 0.5 - hat.vec.w / 2 : a.x - Math.floor(width(hat.grid) / 2);
-    layers.push({ grid: hat.grid, x: x + (n.x ?? 0), y: a.y - artH(hat) + 1 + (hat.sink ?? 0) + (n.y ?? 0), vec: hat.vec });
+    items.push({ grid: hat.grid, x: x + (n.x ?? 0), y: a.y - artH(hat) + 1 + (hat.sink ?? 0) + (n.y ?? 0), vec: hat.vec, item: look.hat, z: z(look.hat) });
   }
+  // back to front; sort is stable, so equal z keeps the order above
+  items.sort((p, q) => p.z - q.z);
+  for (const { z: _z, ...l } of items) layers.push(l);
   return layers;
 }
 

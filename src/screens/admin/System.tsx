@@ -13,6 +13,7 @@ import { EndOfYearCard } from './EndOfYear';
 import { EmailQueueCard } from '../../components/EmailBlocks';
 import { EMAIL_KIND_LABEL, EMAIL_STATUS_CHIP, EMAIL_STATUS_LABEL } from '../../lib/emailStats';
 import { ANNOUNCE_LIMITS, capLine } from '../../lib/announceSafeguards';
+import { AdminGuideTile } from '../../components/AdminGuideLink';
 
 export default function System() {
   const toast = useToast();
@@ -61,6 +62,7 @@ export default function System() {
   useHashScroll();
   return (
     <div className="stack">
+      <AdminGuideTile blurb="Setup, updates and deploys, email fixes, every admin how-to" />
       {/* 0028: end-of-year checklist (+ Preview Wrapped) is always here for YACquest Chairs */}
       <EndOfYearCard isChair />
       {/* 0032: today's budget, queue and bounce checking */}

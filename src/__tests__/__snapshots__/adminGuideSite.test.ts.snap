@@ -1,0 +1,25 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Admin guide site: table of contents > matches the snapshot (sections in order) 1`] = `
+[
+  "home · Two ways in",
+  "problems · Something’s wrong?",
+  "quick-start · Quick start for new admins",
+  "roles · Roles and the team",
+  "points · Points in one minute",
+  "events · Running an event",
+  "brew-and-quest · Brew & Quest",
+  "campaigns · Campaigns, recap and promo",
+  "review · Reviewing proof",
+  "adjust-points · Adding or removing points",
+  "prizes · Prizes and winners",
+  "automatic · Things that happen on their own",
+  "stats · Stats",
+  "messages · Announcements and feedback",
+  "emails · Emails",
+  "wardrobe · Wardrobe, Collection and holidays",
+  "fun · The fun parts",
+  "participant-faq · Questions from participants",
+  "technical · Updates and deploys",
+]
+`;
