@@ -39,6 +39,10 @@ export const PALETTE: Record<string, string> = {
   y: '#ffe7a0',
   r: '#e0533f',
   o: '#8a5a2b',
+  // hair (knight's afro, under the helmet)
+  '7': '#2a1a14',
+  '8': '#47291c',
+  '9': '#6e4630',
   // Golden Yak (staff only)
   d: '#5a3304', // deep amber outline
   a: '#c27a0c', // amber shadow

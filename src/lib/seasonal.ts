@@ -6,6 +6,7 @@
 import { SEASONAL, type SeasonalHoliday, type SeasonalHolidayId } from '../config';
 import { COSMETICS, cosmeticById, newInSeasonOf, type CosmeticDef } from './cosmetics';
 import type { Look } from '../types';
+import { filterLook } from './accessories';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const ymd = (y: number, m: number, d: number) => `${y}-${pad(m)}-${pad(d)}`;
@@ -262,12 +263,7 @@ export function wearableNow(itemId: string | undefined, at: Date | number = Date
 
 /** The look without out-of-window seasonal items (the same object when nothing changes). */
 export function wearableLook(look: Look | undefined, at: Date | number = Date.now()): Look | undefined {
-  if (!look) return look;
-  const slots = (['hat', 'accessory', 'background'] as const).filter((s) => look[s] && !wearableNow(look[s], at));
-  if (!slots.length) return look;
-  const out: Look = { ...look };
-  for (const s of slots) delete out[s];
-  return out;
+  return filterLook(look, (id) => wearableNow(id, at));
 }
 
 /** Last day an open seasonal item can be worn ('YYYY-MM-DD'), or null (closed / not seasonal). */

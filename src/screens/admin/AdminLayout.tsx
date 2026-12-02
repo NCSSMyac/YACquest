@@ -6,6 +6,7 @@ import { PixelGlyph } from '../../components/PixelGlyph';
 import { useAuth } from '../../lib/auth';
 import { useAsync } from '../../lib/useAsync';
 import { adminPageFor, adminSectionsFor, type AdminPage, type AdminSection } from './adminNav';
+import { AdminGuideButton, AdminGuideTile } from '../../components/AdminGuideLink';
 
 const FEEDBACK_LIMIT = 100;
 
@@ -105,9 +106,12 @@ function AdminHeader({ page, sections, badge }: { page: AdminPage; sections: Adm
         <h1 className="admin-header-title">
           <PixelGlyph name={page.icon} size={22} /> <span>{page.label}</span>
         </h1>
-        <button ref={jumpRef} type="button" className="btn small navy" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
-          Jump to ▾
-        </button>
+        <div className="admin-header-actions">
+          <AdminGuideButton />
+          <button ref={jumpRef} type="button" className="btn small navy" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
+            Jump to ▾
+          </button>
+        </div>
       </div>
       <Modal open={open} onClose={close} title="Jump to">
         <div className="stack" style={{ gap: 10 }}>
@@ -116,6 +120,7 @@ function AdminHeader({ page, sections, badge }: { page: AdminPage; sections: Adm
             <span>Dashboard</span>
           </Link>
           <QuickNav sections={sections} badge={badge} current={page.path} onPick={close} />
+          <AdminGuideTile />
         </div>
       </Modal>
     </>

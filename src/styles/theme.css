@@ -1733,3 +1733,17 @@ body.takeover-open .verify-bar { display: none; }
 .guide-tile-title { font-family: var(--font-pixel); font-size: 13px; text-transform: uppercase; letter-spacing: 0.3px; }
 .guide-tile-blurb { font-size: 14px; color: var(--muted); }
 .guide-tile-go { font-weight: 800; font-size: 18px; flex: none; }
+
+/* 0042: several accessories at once */
+.wd-multi-tip { margin: 0 0 8px; font-size: 13px; }
+.wd-swap-note { margin: 6px 0 0; font-size: 13px; font-weight: 700; color: var(--text); }
+.wd-swap-note:empty { display: none; }
+
+/* Admin guide everywhere admins look */
+.admin-header-actions { display: flex; gap: 6px; align-items: center; flex: none; }
+.guide-btn { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+.guide-btn > span:first-child { font-size: 18px; line-height: 1; }
+@media (max-width: 520px) { .guide-btn { padding-left: 10px; padding-right: 10px; } .guide-btn-text { display: none; } }
+.guide-share-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.guide-share-url { flex: 1; min-width: 0; font-size: 13px; padding: 6px 8px; background: var(--surface); border: 2px dashed var(--border); }
+.tour-guide-link { margin: 8px 0 0; font-weight: 700; }

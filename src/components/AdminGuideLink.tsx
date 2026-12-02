@@ -19,3 +19,44 @@ export function AdminGuideTile({ blurb = 'How-tos and fixes for common problems'
     </a>
   );
 }
+
+/** Small "📖 Guide" button for the header on every admin page. */
+export function AdminGuideButton() {
+  return (
+    <a className="btn small ghost guide-btn" href={ADMIN_GUIDE_URL} target="_blank" rel="noopener" title="Admin guide: how-tos and fixes (opens in a new tab)" aria-label="Admin guide (opens in a new tab)">
+      <span aria-hidden="true">📖</span>
+      <span className="guide-btn-text" aria-hidden="true">Guide</span>
+    </a>
+  );
+}
+
+/** The guide's full web address (to paste into an email or chat for a new admin). */
+export function adminGuideAbsoluteUrl(): string {
+  try {
+    return new URL(ADMIN_GUIDE_URL, window.location.href.split('#')[0]).href;
+  } catch {
+    return 'https://ncssmyac.github.io/YACquest/guide/';
+  }
+}
+
+/** Team page: the guide tile plus a "Copy link" button so new admins can be sent the guide. */
+export function AdminGuideShare({ onCopied }: { onCopied?: (ok: boolean) => void }) {
+  const url = adminGuideAbsoluteUrl();
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      onCopied?.(true);
+    } catch {
+      onCopied?.(false);
+    }
+  };
+  return (
+    <div className="stack guide-share" style={{ gap: 8 }}>
+      <AdminGuideTile blurb="Everything an admin does, and fixes for common problems. Send it to every new admin." />
+      <div className="guide-share-row">
+        <code className="guide-share-url wrap-anywhere">{url}</code>
+        <button type="button" className="btn small navy" onClick={copy}>Copy link</button>
+      </div>
+    </div>
+  );
+}

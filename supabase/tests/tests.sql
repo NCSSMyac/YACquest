@@ -1394,10 +1394,34 @@ update app_config set tier1_points = 500;   -- big manual boosts for the test (c
 :as_bob
 select adjust_points('00000000-0000-0000-0000-0000000006a0', 230, 'halfway test') \g /dev/null
 :as_gina
-do $$ begin
+do $$ declare r json; begin
   perform t.ok((select earned and progress = 325 from my_badges() where id = 'halfway'), 'halfway: 385 pts, progress capped at 325');
   perform t.ok((select not earned and progress = 385 and goal = 650 from my_badges() where id = 'legend'), 'legend: 385 of 650');
   perform t.ok('gold_chain' = any (my_unlocks()) and 'night_sky' = any (my_unlocks()) and 'sparkles' = any (my_unlocks()), 'points unlocks at 385 (sparkles at 300)');
+  -- 0042: several accessories at once, as long as they don't clash
+  r := equip_look('flower_crown', 'medal,sparkles', 'rainbow');
+  perform t.eq(r->>'accessory', 'medal,sparkles', '0042: neck item + aura together');
+  perform t.ok((select accessory = 'medal,sparkles' from profiles where id = auth.uid()), '0042: list saved on profile');
+  r := equip_look('flower_crown', ' sparkles , medal,,sparkles', 'rainbow');
+  perform t.eq(r->>'accessory', 'sparkles,medal', '0042: trimmed, blanks and repeats dropped, order kept');
+  perform t.throws('select equip_look(null, ''medal,pearls'', null)', 'look', '0042: two neck items clash');
+  perform t.throws('select equip_look(null, ''gold_chain,medal'', null)', 'look', '0042: chain + medal clash');
+  perform t.throws('select equip_look(null, ''medal,crown'', null)', 'look', '0042: a hat in the accessory list');
+  perform t.throws('select equip_look(null, ''sparkles,hero_cape'', null)', 'look', '0042: participant can''t list a staff item');
+  perform t.ok((select accessory = 'sparkles,medal' from profiles where id = auth.uid()), '0042: failed equip changes nothing');
+  perform equip_look('flower_crown', 'medal', 'rainbow');
+end $$;
+:as_super
+do $$ begin
+  perform t.eq(accessory_list(' a, b,,a ,c'), array['a','b','c'], '0042 accessory_list');
+  perform t.eq(accessory_list(null), '{}'::text[], '0042 accessory_list(null)');
+  perform t.eq(accessory_without('kwanzaa_scarf,zawadi', array['zawadi']), 'kwanzaa_scarf', '0042 accessory_without keeps the rest');
+  perform t.ok(accessory_without('zawadi', array['zawadi']) is null, '0042 accessory_without → null when empty');
+  perform t.ok(accessories_clash('candy_cane', 'dreidel'), '0042 two held items clash');
+  perform t.ok(not accessories_clash('kwanzaa_scarf', 'zawadi'), '0042 scarf + gift fit together');
+  perform t.ok(accessories_clash('hero_cape', 'kwanzaa_scarf'), '0042 cape covers the neck');
+  perform t.ok(not accessories_clash('sparkles', 'gatekeeper_monocle'), '0042 aura + monocle fit');
+  perform t.ok(accessories_clash('sparkles', 'not_a_real_item'), '0042 unknown item clashes with everything');
 end $$;
 :as_bob
 select adjust_points('00000000-0000-0000-0000-0000000006a0', 400, 'legend test') \g /dev/null
@@ -2101,11 +2125,13 @@ begin
   perform t.eq((select normal_avatar from profiles where id = auth.uid()), 'ranger', '0020: previous character remembered');
 end $$;
 -- crowning someone else moves the perks
+:as_super
+update profiles set accessory = 'hero_cape,sparkles' where id = t.u('ha');  -- 0042: a list; only the cape is a hero perk
 :as_hc
 select crown_hero(t.u('hb'), '') \g /dev/null
 :as_super
 do $$ begin
-  perform t.ok((select hat is null and accessory is null and background is null from profiles where id = t.u('ha')), '0020: old hero''s crown/cape/hall taken off');
+  perform t.ok((select hat is null and accessory = 'sparkles' and background is null from profiles where id = t.u('ha')), '0020: old hero''s crown/cape/hall taken off (0042: the rest of the list stays)');
   perform t.ok(not ('hero_crown' = any (staff_unlocks_for(t.u('ha')))) and 'hero_crown' = any (staff_unlocks_for(t.u('hb'))), '0020: perks moved to the new hero');
   perform t.eq((select count(*) from hero_reigns where ended_at is null), 1::bigint, '0020: one current hero');
   perform t.ok(exists (select 1 from notifications where user_id = t.u('hb') and kind = 'hero_crowned' and body = 'Hero Chair crowned you at the YAC meeting. Thank you!'), '0020: default hero message');
@@ -5902,13 +5928,13 @@ delete from seasonal_windows;
 delete from seasonal_cleanup_runs;
 insert into seasonal_windows (holiday, year, starts_on, ends_on) values
   ('christmas', 2999, (now() at time zone 'America/New_York')::date - 1, (now() at time zone 'America/New_York')::date + 1);
-update profiles set hat = 'holiday_hat', accessory = 'dreidel', background = 'snowy_pine' where id = t.u('alice');        -- Christmas open, Hanukkah closed
+update profiles set hat = 'holiday_hat', accessory = 'dreidel,medal', background = 'snowy_pine' where id = t.u('alice');  -- Christmas open, Hanukkah closed (0042: + a regular medal)
 update profiles set hat = 'cozy_beanie', accessory = 'gold_chain', background = 'three_sisters' where id = t.u('bob');   -- limited + regular + closed seasonal
 update profiles set hat = 'crown', accessory = 'latte_aplus', background = 'moonlit_nook' where id = t.u('carol');       -- nothing seasonal
 do $$ declare r jsonb; n bigint := (select count(*) from notifications); begin
   r := clear_closed_seasonal_looks(now(), false);
   perform t.eq(r, '{"cleared": 2}'::jsonb, '0041 cleanup: two people changed');
-  perform t.ok((select hat = 'holiday_hat' and accessory is null and background = 'snowy_pine' from profiles where id = t.u('alice')), '0041 cleanup: closed Hanukkah item off, open Christmas items stay');
+  perform t.ok((select hat = 'holiday_hat' and accessory = 'medal' and background = 'snowy_pine' from profiles where id = t.u('alice')), '0041 cleanup: closed Hanukkah item off, open Christmas items stay (0042: the medal stays on)');
   perform t.ok((select hat = 'cozy_beanie' and accessory = 'gold_chain' and background is null from profiles where id = t.u('bob')), '0041 cleanup: limited + regular items never touched');
   perform t.ok((select hat = 'crown' and accessory = 'latte_aplus' and background = 'moonlit_nook' from profiles where id = t.u('carol')), '0041 cleanup: nothing seasonal → unchanged');
   perform t.eq((select count(*) from notifications), n, '0041 cleanup: notifies nobody');
@@ -5917,7 +5943,7 @@ do $$ declare r jsonb; n bigint := (select count(*) from notifications); begin
   perform t.eq((select background from profiles where id = t.u('bob')), 'three_sisters', '0041 cleanup: skipped run changes nothing');
   perform t.eq(clear_closed_seasonal_looks(now() + interval '1 day', false), '{"cleared": 1}'::jsonb, '0041 cleanup: the next day it runs again (Christmas still open: only Bob changes)');
   perform t.eq(clear_closed_seasonal_looks(now() + interval '3 days', false), '{"cleared": 1}'::jsonb, '0041 cleanup: Christmas window closed → Alice''s Christmas items come off');
-  perform t.ok((select hat is null and accessory is null and background is null from profiles where id = t.u('alice')), '0041 cleanup: Alice has nothing seasonal left on');
+  perform t.ok((select hat is null and accessory = 'medal' and background is null from profiles where id = t.u('alice')), '0041 cleanup: Alice has nothing seasonal left on');
   perform t.eq((select count(*) from seasonal_cleanup_runs), 3::bigint, '0041 cleanup: one run row per day');
 end $$;
 rollback;

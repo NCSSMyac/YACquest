@@ -27,11 +27,12 @@ const lookName = (id?: string) => (id ? cosmeticById(id)?.name ?? staffCosmeticB
 /** "Yak with Cempasúchil Crown, Papel Picado" */
 function finalLook(d: WrappedData): string {
   const look = wearableLook(d.look); // 0041: out-of-window seasonal items aren't shown
-  const items = [look?.hat, look?.accessory, look?.background].map(lookName).filter(Boolean);
+  const items = [look?.hat, ...accessoriesOf(look?.accessory), look?.background].map(lookName).filter(Boolean);
   const who = AVATAR_NAMES[d.avatar] ?? 'Adventurer';
   return items.length ? `${who} with ${items.join(', ')}` : `classic ${who}`;
 }
 import './wrapped.css';
+import { accessoriesOf } from '../lib/accessories';
 
 const SLIDE_MS = 6500;
 const HOLD_MS = 220;

@@ -15,6 +15,7 @@ import { FRAME, backgroundGrid, backgroundVec, campusPalette } from './backgroun
 import { drawVec, type VecArt } from './vector';
 import { EYE_ANCHOR, SIDE_ANCHOR, STAFF_ACCESSORY_ART, STAFF_HAT_ART } from './staffArt';
 import { wearableLook } from '../../lib/seasonal';
+import { accessoriesOf, joinAccessories } from '../../lib/accessories';
 
 export { FRAME };
 
@@ -56,41 +57,45 @@ export function composeLayers(id: AvatarId, lookIn?: Look, at: Date | number | n
 
   // Staff-only items (0020) are looked up after the participant ones; the server decides who may wear them.
   const hat = look?.hat ? HAT_ART[look.hat] ?? STAFF_HAT_ART[look.hat] : undefined;
-  const acc = look?.accessory;
-  const accDrawn = acc === 'sparkles' || (!!acc && !!(STAFF_ACCESSORY_ART[acc] ?? ACCESSORY_ART[acc]));
+  // 0042: several accessories, as long as they don't clash (lib/accessories); each one is drawn
+  const accs = accessoriesOf(look?.accessory);
+  const isDrawn = (a: string) => a === 'sparkles' || !!(STAFF_ACCESSORY_ART[a] ?? ACCESSORY_ART[a]);
+  const drawnAccs = accs.filter(isDrawn);
   // only items that are really drawn here can replace a built-in piece (look is already wearable at `at`)
-  const pieces = visibleBaseLayers(char, drawnItems({ hat: hat ? look!.hat : undefined, accessory: accDrawn ? acc : undefined }, null));
+  const pieces = visibleBaseLayers(char, drawnItems({ hat: hat ? look!.hat : undefined, accessory: joinAccessories(drawnAccs) }, null));
   layers.push({ grid: characterGrid(char, pieces), x: 0, y: 0, pieces });
 
   const items: (Layer & { z: number })[] = [];
   const z = (item: string) => Math.max(0.5, ...itemRegions(item).map((r) => REGION_Z[r]));
-  if (acc === 'sparkles') {
-    for (const s of SPARKLES) items.push({ grid: s.grid, x: s.x, y: s.y, twinkle: s.delay, item: acc, z: z(acc) });
-  } else if (acc && STAFF_ACCESSORY_ART[acc]) {
-    const art = STAFF_ACCESSORY_ART[acc];
-    const w = width(art.grid);
-    const n = nudge(char, acc);
-    let at: { x: number; y: number };
-    if (art.anchor === 'eye') {
-      const e = EYE_ANCHOR[char];
-      at = { x: e.x - 2, y: e.y - 2 };
-    } else if (art.anchor === 'side') {
-      at = SIDE_ANCHOR[char];
-    } else {
-      const a = NECK_ANCHOR[char];
-      at = { x: a.x - Math.floor(w / 2), y: a.y + (art.sink ?? 0) };
-    }
-    items.push({ grid: art.grid, x: at.x + (n.x ?? 0), y: at.y + (n.y ?? 0), item: acc, z: z(acc) });
-  } else if (acc && ACCESSORY_ART[acc]) {
-    const art = ACCESSORY_ART[acc];
-    const n = nudge(char, acc);
-    if (art.anchor === 'side') {
-      // 0028 Diya and the other held pieces: beside the character, on the left
-      const e = SIDE_ANCHOR[char];
-      items.push({ grid: art.grid, x: e.x + (n.x ?? 0), y: e.y + (art.sink ?? 0) + (n.y ?? 0), vec: art.vec, item: acc, z: z(acc) });
-    } else {
-      const a = NECK_ANCHOR[char];
-      items.push({ grid: art.grid, x: a.x - Math.floor(artW(art) / 2) + (n.x ?? 0), y: a.y + (art.sink ?? 0) + (n.y ?? 0), vec: art.vec, item: acc, z: z(acc) });
+  for (const acc of drawnAccs) {
+    if (acc === 'sparkles') {
+      for (const s of SPARKLES) items.push({ grid: s.grid, x: s.x, y: s.y, twinkle: s.delay, item: acc, z: z(acc) });
+    } else if (STAFF_ACCESSORY_ART[acc]) {
+      const art = STAFF_ACCESSORY_ART[acc];
+      const w = width(art.grid);
+      const n = nudge(char, acc);
+      let at: { x: number; y: number };
+      if (art.anchor === 'eye') {
+        const e = EYE_ANCHOR[char];
+        at = { x: e.x - 2, y: e.y - 2 };
+      } else if (art.anchor === 'side') {
+        at = SIDE_ANCHOR[char];
+      } else {
+        const a = NECK_ANCHOR[char];
+        at = { x: a.x - Math.floor(w / 2), y: a.y + (art.sink ?? 0) };
+      }
+      items.push({ grid: art.grid, x: at.x + (n.x ?? 0), y: at.y + (n.y ?? 0), item: acc, z: z(acc) });
+    } else if (ACCESSORY_ART[acc]) {
+      const art = ACCESSORY_ART[acc];
+      const n = nudge(char, acc);
+      if (art.anchor === 'side') {
+        // 0028 Diya and the other held pieces: beside the character, on the left
+        const e = SIDE_ANCHOR[char];
+        items.push({ grid: art.grid, x: e.x + (n.x ?? 0), y: e.y + (art.sink ?? 0) + (n.y ?? 0), vec: art.vec, item: acc, z: z(acc) });
+      } else {
+        const a = NECK_ANCHOR[char];
+        items.push({ grid: art.grid, x: a.x - Math.floor(artW(art) / 2) + (n.x ?? 0), y: a.y + (art.sink ?? 0) + (n.y ?? 0), vec: art.vec, item: acc, z: z(acc) });
+      }
     }
   }
 

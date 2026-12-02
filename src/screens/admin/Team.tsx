@@ -10,6 +10,7 @@ import { MAX_CHAIRS } from '../../config';
 import { Avatar } from '../../components/Avatar';
 import { parseEmailList, preapprovedStatus, summarizeAdd, PREAPPROVED_MAX, type AddSummary } from '../../lib/preapproved';
 import type { PreapprovedAdmin } from '../../types';
+import { AdminGuideShare } from '../../components/AdminGuideLink';
 
 type Pick = { id: string; displayName: string; handle: string };
 
@@ -85,6 +86,7 @@ export default function Team() {
 
   return (
     <div className="stack">
+      <AdminGuideShare onCopied={(ok) => toast(ok ? 'Guide link copied. Paste it to your new admin.' : 'Couldn’t copy. Select the link and copy it.', ok ? 'success' : 'error')} />
       <Accordion glyph="shield" title="Roles" summary={team.data ? `YACquest Chairs: ${chairs} of ${MAX_CHAIRS} · Admins: ${admins}` : 'Who can do what'}>
         {team.data && (
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>

@@ -7,7 +7,8 @@ import { useAuth } from '../../lib/auth';
 import { badgeById } from '../../lib/badges';
 import { COSMETICS, cosmeticById, type CosmeticDef, type UnlockRule } from '../../lib/cosmetics';
 import { errorMessage } from '../../lib/useAsync';
-import { STAFF_COSMETICS, staffRequirementText } from '../../lib/staffRewards';
+import { STAFF_COSMETICS, staffCosmeticById, staffRequirementText } from '../../lib/staffRewards';
+import { accessoriesOf, joinAccessories, toggleAccessory, wears } from '../../lib/accessories';
 import type { CosmeticSlot, Look, StaffRewards } from '../../types';
 import { Avatar, CosmeticIcon } from '../Avatar';
 import { ErrorText, Loading, Modal, Panel, useToast } from '../ui';
@@ -51,7 +52,17 @@ const COLLECTIBLES = COSMETICS.filter((c) => c.rule.type === 'seasonal' || c.rul
 /** 0041: item id → seasons it was collected in ('2026-27'), from claim_seasonal_items(). */
 type Seasons = Record<string, string[]>;
 
-const sameLook = (a?: Look, b?: Look) => (a?.hat ?? '') === (b?.hat ?? '') && (a?.accessory ?? '') === (b?.accessory ?? '') && (a?.background ?? '') === (b?.background ?? '');
+const sameLook = (a?: Look, b?: Look) =>
+  (a?.hat ?? '') === (b?.hat ?? '') && [...accessoriesOf(a?.accessory)].sort().join(',') === [...accessoriesOf(b?.accessory)].sort().join(',') && (a?.background ?? '') === (b?.background ?? '');
+/** 0042: draft + one item tapped → the new draft and the accessories that came off to make room. */
+function wearToggle(d: Look, c: Pick<CosmeticDef, 'id' | 'slot'>): { look: Look; removed: string[] } {
+  if (c.slot !== 'accessory') return { look: { ...d, [c.slot]: d[c.slot] === c.id ? undefined : c.id }, removed: [] };
+  const { ids, removed } = toggleAccessory(accessoriesOf(d.accessory), c.id);
+  return { look: { ...d, accessory: joinAccessories(ids) }, removed };
+}
+const itemNameOf = (id: string) => cosmeticById(id)?.name ?? staffCosmeticById(id)?.name ?? id;
+/** "Candy Cane" / "Candy Cane and Diya" */
+const namesText = (ids: string[]) => (ids.length > 1 ? `${ids.slice(0, -1).map(itemNameOf).join(', ')} and ${itemNameOf(ids[ids.length - 1])}` : ids.map(itemNameOf).join(''));
 
 /** `staff` (0020): the caller's staff rewards — only ever non-null for admins/chairs; adds the Council + Hero sections. */
 export function WardrobePanel({ unlocks, error, staff, initialCat, focus }: {
@@ -69,6 +80,8 @@ export function WardrobePanel({ unlocks, error, staff, initialCat, focus }: {
   const [seasons, setSeasons] = useState<Seasons>({});
   /** 0041: the gentle "can be worn Nov 30 – Dec 31" note under a slot list (after tapping an out-of-window item). */
   const [note, setNote] = useState<{ itemId: string; text: string } | null>(null);
+  /** 0042: "Took off the Candy Cane to make room for the Dreidel." after a swap. */
+  const [swap, setSwap] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   // 0033: NEW limited items → open on the Limited tab; remember which were new for the NEW tags, then mark them seen.
@@ -119,7 +132,10 @@ export function WardrobePanel({ unlocks, error, staff, initialCat, focus }: {
     }
     setNote(null);
     setErr(null);
-    setDraft((d) => ({ ...d, [c.slot]: d[c.slot] === c.id ? undefined : c.id }));
+    const { look, removed } = wearToggle(draft, c);
+    setDraft(look);
+    // 0042: accessories that clash with the new one come off; say so in one line
+    setSwap(removed.length ? `Took off ${namesText(removed)} to make room for ${itemNameOf(c.id)}.` : null);
   };
 
   async function save() {
@@ -171,10 +187,11 @@ export function WardrobePanel({ unlocks, error, staff, initialCat, focus }: {
             <span style={{ fontSize: 14 }}>Tap an item to try it on. Tap it again to take it off.</span>
             <button className="btn green" onClick={save} disabled={busy || !dirty}>{busy ? 'Saving…' : dirty ? 'Save look' : 'Saved'}</button>
             {dirty && (
-              <button className="btn ghost small" onClick={() => setDraft(saved ?? {})} disabled={busy}>Undo</button>
+              <button className="btn ghost small" onClick={() => { setSwap(null); setDraft(saved ?? {}); }} disabled={busy}>Undo</button>
             )}
           </div>
         </div>
+        <p className="wd-swap-note" role="status" aria-live="polite">{swap ?? ''}</p>
         <ErrorText error={err} />
       </Panel>
 
@@ -189,8 +206,11 @@ export function WardrobePanel({ unlocks, error, staff, initialCat, focus }: {
       <div id="wd-panel" role="tabpanel" aria-labelledby={`wd-tab-${current}`}>
         {section && (
           <Panel>
-            <div role="radiogroup" aria-label={section.title} className="tile-grid">
-              <Tile selected={!draft[section.slot]} onClick={() => { setNote(null); setDraft((d) => ({ ...d, [section.slot]: undefined })); }} label="None">
+            {section.slot === 'accessory' && (
+              <p className="muted wd-multi-tip">Wear a few at once: one at your neck, one in your hand, plus an aura. Picking one that’s in the same spot swaps it.</p>
+            )}
+            <div role={section.slot === 'accessory' ? 'group' : 'radiogroup'} aria-label={section.title} className="tile-grid">
+              <Tile multi={section.slot === 'accessory'} selected={!draft[section.slot]} onClick={() => { setNote(null); setSwap(null); setDraft((d) => ({ ...d, [section.slot]: undefined })); }} label={section.slot === 'accessory' ? 'None (take all off)' : 'None'}>
                 <div style={{ width: 44, height: 44, display: 'grid', placeItems: 'center', fontSize: 26, fontWeight: 800, color: 'var(--text-soft)' }} aria-hidden>∅</div>
               </Tile>
               {[...REGULAR.filter((c) => c.slot === section.slot), ...COLLECTIBLES.filter((c) => c.slot === section.slot && have.has(c.id))].map((c) => {
@@ -201,7 +221,7 @@ export function WardrobePanel({ unlocks, error, staff, initialCat, focus }: {
                 const until = !locked && h ? wearUntil(c.id) : null;
                 const hint = locked ? requirementText(c.rule) : away && h ? backChip(h) : until ? `Wear until ${shortDate(until)}` : c.rule.type === 'event' ? '★ Collection' : undefined;
                 return (
-                  <Tile key={c.id} selected={!away && draft[c.slot] === c.id} locked={locked} away={away} onClick={() => toggle(c)} label={c.name} hint={hint}
+                  <Tile key={c.id} multi={c.slot === 'accessory'} selected={!away && wears(draft, c.slot, c.id)} locked={locked} away={away} onClick={() => toggle(c)} label={c.name} hint={hint}
                     isNew={isNewThisYear(c)} stars={h && !locked ? seasons[c.id] : undefined}>
                     <span style={{ position: 'relative', display: 'inline-block', lineHeight: 0 }}>
                       <CosmeticIcon id={c.id} size={44} campus={user.campus} locked={locked || away} />
@@ -231,7 +251,7 @@ export function WardrobePanel({ unlocks, error, staff, initialCat, focus }: {
         )}
         {current === 'collection' && (
           <CollectionSection groups={groups} progress={progress} timing={timing.data ?? {}} focus={focusTarget} have={have} draft={draft} campus={user.campus} fresh={fresh.current} seasons={seasons} onToggle={toggle} onAbout={setAbout}
-            onWearAll={(g) => setDraft((d) => ({ ...d, ...Object.fromEntries(g.items.filter((c) => have.has(c.id)).map((c) => [c.slot, c.id])) }))} />
+            onWearAll={(g) => { setSwap(null); setDraft((d) => g.items.filter((c) => have.has(c.id) && wearableNow(c.id)).reduce((l, c) => (wears(l, c.slot, c.id) ? l : wearToggle(l, c).look), d)); }} />
         )}
         {staff && current === 'council' && (
           <StaffSection
@@ -396,7 +416,7 @@ function Shelf({ g, have, draft, campus, fresh, seasons, onToggle, onAbout, comp
         const out = !locked && away;
         const hint = locked ? (g.kind === 'event' ? 'Event exclusive' : st?.kind === 'available' ? 'Opening…' : 'Locked') : out && g.holiday ? backChip(g.holiday) : undefined;
         return (
-          <SeasonalTile key={c.id} selected={!out && draft[c.slot] === c.id} locked={locked} away={out} label={c.name} hint={hint}
+          <SeasonalTile key={c.id} selected={!out && wears(draft, c.slot, c.id)} locked={locked} away={out} label={c.name} hint={hint}
             isNew={isNewThisYear(c)} stars={g.holiday && !locked ? seasons[c.id] : undefined}
             onTap={() => (locked || out ? (g.holiday ? onAbout(g.holiday) : undefined) : onToggle(c))} onLongPress={() => g.holiday && onAbout(g.holiday)}
             lockedNote={g.holiday ? ' (opens About this item)' : ' (locked: event exclusive)'}>
@@ -662,7 +682,7 @@ function StaffSection({ title, note, items, have, draft, campus, onToggle, gold 
         {items.map((c) => {
           const locked = !have.has(c.id);
           return (
-            <Tile key={c.id} selected={draft[c.slot] === c.id} locked={locked} onClick={() => onToggle(c)} label={c.name} hint={locked ? staffRequirementText(c.rule) : undefined}>
+            <Tile key={c.id} multi={c.slot === 'accessory'} selected={wears(draft, c.slot, c.id)} locked={locked} onClick={() => onToggle(c)} label={c.name} hint={locked ? staffRequirementText(c.rule) : undefined}>
               <span style={{ position: 'relative', display: 'inline-block', lineHeight: 0 }}>
                 <CosmeticIcon id={c.id} size={44} campus={campus} locked={locked} />
                 {locked && <LockGlyph />}
@@ -675,8 +695,10 @@ function StaffSection({ title, note, items, have, draft, campus, onToggle, gold 
   );
 }
 
-function Tile({ selected, locked, away, isNew, stars, onClick, label, hint, children }: {
+function Tile({ selected, locked, away, isNew, stars, onClick, label, hint, children, multi }: {
   selected: boolean;
+  /** 0042: accessories can be combined, so their tiles are checkboxes, not radios. */
+  multi?: boolean;
   locked?: boolean;
   /** 0041: owned seasonal item outside its holiday's window: greyed with "Back Dec 1"; tapping explains. */
   away?: boolean;
@@ -691,7 +713,7 @@ function Tile({ selected, locked, away, isNew, stars, onClick, label, hint, chil
   return (
     <button
       type="button"
-      role="radio"
+      role={multi ? 'checkbox' : 'radio'}
       aria-checked={selected}
       aria-disabled={locked || away || undefined}
       aria-label={locked ? `${label} (locked: ${hint})` : away ? `${label} (in your Collection, can’t be worn right now: ${hint})${starText ? `. ${starText}` : ''}` : `${label}${hint ? ` (${hint})` : ''}${isNew ? ', new this year' : ''}${starText ? `. ${starText}` : ''}`}

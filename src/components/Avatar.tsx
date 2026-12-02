@@ -14,6 +14,7 @@ import { gridRects, grayPalette, twinkleStyle } from './cosmetics/Pixels';
 import { STAFF_ACCESSORY_ART, STAFF_HAT_ART } from './cosmetics/staffArt';
 import { mapColors, type VecArt } from './cosmetics/vector';
 import { wearableLook } from '../lib/seasonal';
+import { accessoriesOf } from '../lib/accessories';
 
 /** 0034: vector cosmetics as smooth SVG paths (the parent SVG is crispEdges for the pixel layers). */
 function vecPaths(art: VecArt, key: string, animate = true) {
@@ -119,9 +120,10 @@ function heroSparkles(size: number) {
 const HERO_SPARK_COLORS: Record<string, string> = { k: '#071a3a', w: '#ffffff', y: '#fff1b0', g: '#f6b93b' };
 
 function describe(id: AvatarId, look?: Look) {
-  const parts = [look?.hat, look?.accessory].map(itemName).filter(Boolean);
+  const parts = [look?.hat, ...accessoriesOf(look?.accessory)].map(itemName).filter(Boolean);
   const base = AVATAR_NAMES[id] ?? id;
-  return parts.length ? `${base} wearing ${parts.join(' and ')}` : base;
+  if (!parts.length) return base;
+  return `${base} wearing ${parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0]}`;
 }
 
 /** A single wardrobe item on its own (for item tiles). Locked = grayscale. */

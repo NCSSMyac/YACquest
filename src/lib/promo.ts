@@ -9,6 +9,7 @@ import { nyDate } from './seasonal';
 import { yakPun } from './yakPuns';
 import { OUTFIT_SETS, campaignLabels, isCoffee, myCampusEvents, pluralItem, rewardEventName } from './rewardEvents';
 import type { EventRecap, EventReward, RewardScoreboard, RewardTeaser, YacEvent } from '../types';
+import { accessoriesOf } from './accessories';
 
 const DAY = 86_400_000;
 
@@ -185,7 +186,7 @@ export function speechLine(coffee: boolean, seed: number): string {
 
 /** Wearing any piece of a coffee set? */
 export const wearsCoffee = (look: { hat?: string; accessory?: string; background?: string } | undefined) =>
-  !!look && OUTFIT_SETS.some((s) => isCoffee({ outfitSet: s.id }) && [look.hat, look.accessory].some((i) => !!i && s.items.includes(i)));
+  !!look && OUTFIT_SETS.some((s) => isCoffee({ outfitSet: s.id }) && [look.hat, ...accessoriesOf(look.accessory)].some((i) => !!i && s.items.includes(i)));
 
 /** Home avatar taps: speak on the 1st tap, then every 3rd (so it stays a little surprise). */
 export const speaksOnTap = (tapCount: number) => tapCount === 1 || (tapCount > 1 && tapCount % 3 === 0);

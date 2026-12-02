@@ -13,101 +13,53 @@
 import type { AvatarId, Look } from '../../types';
 import { GRIDS, goldenYak } from '../Sprite';
 import { wearableLook } from '../../lib/seasonal';
+import { accessoriesOf } from '../../lib/accessories';
 
-/** Where on the character something sits. 'off-hand' = the hand that holds the character's own prop (staff, bow, sword). */
-export type Region = 'head-top' | 'face' | 'neck' | 'torso' | 'hand' | 'off-hand';
+import { ITEM_REGIONS, itemRegions, type Region } from '../../lib/accessories';
+
+export { ITEM_REGIONS, itemRegions, type Region };
 
 /** Draw order of wardrobe items, back to front: background < body < torso < neck < face < head-top < held. */
 export const REGION_Z: Record<Region, number> = { torso: 1, neck: 2, face: 3, 'head-top': 4, hand: 5, 'off-hand': 5 };
 
-// ─────────────────────────────── item → regions (the one table) ───────────────────────────────
-
-/**
- * Every wearable hat/accessory and the regions it covers. A new item MUST be added here (a test checks it).
- * Backgrounds cover nothing. Sparkles float around the character and cover nothing either.
- */
-export const ITEM_REGIONS: Record<string, Region[]> = {
-  // hats → the top of the head
-  party_hat: ['head-top'],
-  flower_crown: ['head-top'],
-  explorer_cap: ['head-top'],
-  wizard_hat: ['head-top'],
-  crown: ['head-top'],
-  cempasuchil_crown: ['head-top'],
-  cozy_beanie: ['head-top'],
-  holiday_hat: ['head-top'],
-  new_year_hat: ['head-top'],
-  host_top_hat: ['head-top'],
-  wizard_council_hat: ['head-top'],
-  hero_crown: ['head-top'],
-  // worn at the neck
-  bowtie: ['neck'],
-  pearls: ['neck'],
-  medal: ['neck'],
-  gold_chain: ['neck'],
-  harvest_scarf: ['neck'],
-  kwanzaa_scarf: ['neck'],
-  heralds_horn: ['neck'],
-  // over the shoulders and chest
-  hero_cape: ['neck', 'torso'],
-  // over an eye
-  gatekeeper_monocle: ['face'],
-  // held in the hand (SIDE_ANCHOR)
-  diya: ['hand'],
-  latte_aplus: ['hand'],
-  dreidel: ['hand'],
-  candy_cane: ['hand'],
-  starlight_lantern: ['hand'],
-  party_popper: ['hand'],
-  red_envelope: ['hand'],
-  kikombe_cha_umoja: ['hand'],
-  zawadi: ['hand'],
-  royal_scepter: ['hand'],
-  // an aura around the character
-  sparkles: [],
-};
-
-export const itemRegions = (id: string): Region[] => ITEM_REGIONS[id] ?? [];
-
 // ─────────────────────────────── bodies (what's under the pieces) ───────────────────────────────
 
-const K = GRIDS.knight;
 const R = GRIDS.ranger;
 
-/** The knight without helmet, gorget or shield: golden hair, the same face, a blue tunic and a free left hand. */
+/** The knight without helmet, gorget or shield: a short rounded afro (dark brown, coily), the same face, a blue tunic and a free left hand. */
 const KNIGHT_BODY: string[] = [
-  '................................',
-  '................................',
-  '................................',
-  '................................',
-  '..........kkkkkkkkkkkk..........',
-  '.........kgggyggggggGk..........',
-  '........kggyyggggggggGk.........',
-  '.......kggyggggggggggGGk........',
-  '.......kgggggggggggggGGk........',
-  '.......kgggmgggggmgggGGk........',
-  '.......kgm' + K[10].slice(10, 22) + 'mGk.......',
-  '.......kg' + K[11].slice(9, 23) + 'Gk.......',
-  '.......km' + K[12].slice(9, 23) + 'mk.......',
-  '.......km' + K[13].slice(9, 23) + 'mk.......',
-  '.......km' + K[14].slice(9, 23) + 'mk.......',
-  '.......km' + K[15].slice(9, 23) + 'mk.......',
-  '.......km' + K[16].slice(9, 23) + 'mk.......',
-  '........k' + K[17].slice(9, 23) + 'k........',
+  '...........kkkkkkkkkk...........',
+  '.........kk8988888788kk.........',
+  '........k88878898888878k........',
+  '.......k8988888788988888k.......',
+  '......k787889888887889887k......',
+  '.....k98888878898888878897k.....',
+  '.....k78898888878898888877k.....',
+  '.....k78878898888878898887k.....',
+  '.....k98888878898888878897k.....',
+  '.....k78787878787878787878k.....',
+  '.....k787mmmmmmmmmmmmmm878k.....',
+  '......k87mmwkmmmmmmwkmm87k......',
+  '.......kmmmkkmmmmmmkkmmmk.......',
+  '.......kmmmkkmmmmmmkkmmmk.......',
+  '.......kmmmmmmmmmmmmmmmmk.......',
+  '.......kmmqqmmmmmmmmqqmmk.......',
+  '.......kmmmmmmMMMMmmmmmmk.......',
+  '........kmmmmmmmmmmmmmmk........',
   '.......kNNNNNNkmmkNNNNNNk.......',
   '......kNNNNNNNNkkNNNNNNNNk......',
   '.....kNNNkNNNNNNNNNNNNNNNNk.....',
-  '.....kNNNkN' + K[21].slice(11),
-  '.....kNNNkN' + K[22].slice(11),
-  '.....kNNNkN' + K[23].slice(11),
-  '.....kmmmkN' + K[24].slice(11),
-  '.....kmMmkN' + K[25].slice(11),
-  '......kkkk' + K[26].slice(10),
-  '.........k' + K[27].slice(10),
+  '.....kNNNkNNNNggggNNNNGGGGGGk...',
+  '.....kNNNkNNNNggggNNNNGGGGGGk...',
+  '.....kNNNkNNNNggggNNNNNkkkkk....',
+  '.....kmmmkNNNNggggNNNNNk........',
+  '.....kmMmkNNNNggggNNNNNk........',
+  '......kkkkNNNNggggNNNNNk........',
+  '.........kNNNNggggNNNNNk........',
   '.........kNNNNNNNNNNNNNk........',
   '.........knnnnkkkknnnnk.........',
-  K[30],
-  K[31],
+  '.........knnnnk..knnnnk.........',
+  '..........kkkk....kkkk..........',
 ];
 
 /** The ranger with the hood pushed back: brown hair, the same face, the hood bunched at the neck, bow and quiver unchanged. */
@@ -138,23 +90,41 @@ const RANGER_BODY: string[] = R.map((row, y) => {
 /** The yak with no bell collar (plain fur where the collar and tag were). */
 const YAK_BODY: string[] = GRIDS.yak.map((row, y) => (y >= 20 && y <= 24 ? row.replace(/g/g, 'B') : row));
 
-/** The mage with no wizard hat (white hair; staff + orb kept) and no gold clasp at the collar. */
-const MAGE_HAIR: Record<number, string> = {
-  9: '...........kkkkkkkkkk..',
-  10: '..........khhhhhhhhhhk.',
-  11: '.........khhhhhhhhhhhhk',
-  12: '.........khhHhhhhhhHhhk',
-  13: '.........khhhiiiiiihhhk',
-  14: '.........khhiiiiiiiihhk',
-};
-const MAGE_BODY: string[] = GRIDS.mage.map((row, y) => {
-  if (y >= 22 && y <= 24) return row.slice(0, 15) + 'pp' + row.slice(17);
-  if (y > 14) return row;
-  const left = (MAGE_HAIR[y] ?? '').padEnd(23, '.');
-  let right = row.slice(23).replace(/[pPg]/g, '.');
-  if (y >= 11 && right[2] === '.') right = right.slice(0, 2) + 'k' + right.slice(3);
-  return left + right;
-});
+/** The mage with no wizard hat (long curly hair in the same cream/white, down past the shoulders; staff + orb kept) and no gold clasp at the collar. */
+const MAGE_BODY: string[] = [
+  '................................',
+  '................................',
+  '................................',
+  '................................',
+  '..........................kk....',
+  '.........................kLLk...',
+  '............kkkkkkk.....kLwLLk..',
+  '..........kkhhhhHhhkk..kLLLLLLk.',
+  '.........khhhhHhhhhHhk.kLLLLLLk.',
+  '........khhhHhhhhHhhhhk.kLLLLk..',
+  '.......khHhhhHhHhhhHhHhkkkLLk...',
+  '......khhHhHhhhHhHhhhHhHkkook...',
+  '......khHhHhhhHhHhhhHhHhkkook...',
+  '.....kHhhhHhHiiiiiihhhHhHkook...',
+  '.....khhhHhHiiiiiiiihHhkhkook...',
+  '....kHhHkkiwkiiiiiiwkikkhkook...',
+  '....khHhkiikkiiiiiikkiikHkook...',
+  '....khHhkiikkiiiiiikkiikHkook...',
+  '....kHhHkiiiiiiiiiiiiiikhkook...',
+  '....khhHkiQQiiiiiiiiQQikhkook...',
+  '....khHhkkiiiiIIIIiiiikkHkook...',
+  '....khhhHkkiiiiiiiiiikHhhkook...',
+  '....khhHhppppppppppppphhhkook...',
+  '....kHhhhppppppppppppphHhkook...',
+  '....khhhHpppppppppppppHhhpook...',
+  '....khHhhppppppggpppppHhHpook...',
+  '....kHhhhppppppggppppphHhpook...',
+  '....kHpHpppppppggppppphphpook...',
+  '....kppppppppppggpppppppppook...',
+  '...kpppppppppppggpppppppppook...',
+  '...kpppppppppppggpppppppppook...',
+  '....kkkkkkkkkkkkkkkkkkkkkkkk....',
+];
 
 export const BODIES: Record<AvatarId, string[]> = {
   yak: YAK_BODY,
@@ -193,16 +163,20 @@ export const CHARACTER_PIECE_DEFS: Record<AvatarId, PieceDef[]> = {
     { name: 'helmet', region: 'head-top', rects: [[0, 0, 31, 17], [23, 18, 31, 20]] },
   ],
   mage: [
-    { name: 'hat', region: 'head-top', rects: [[0, 0, 31, 14]] },
+    // the hat also owns the long curls below it, so the classic mage (hat on) looks exactly as before
+    { name: 'hat', region: 'head-top', rects: [[0, 0, 31, 14], [4, 15, 9, 28], [21, 15, 25, 28]] },
     { name: 'robe-collar', region: 'neck', rects: [[0, 21, 31, 24]] },
   ],
   ranger: [{ name: 'hood', region: 'head-top', rects: [[0, 0, 31, 19]] }],
 };
 
+/** In a piece grid: "this pixel is empty when the piece is on" (it hides body pixels outside the classic outline). */
+export const ERASE = '_';
+
 export interface Piece {
   name: string;
   region: Region;
-  /** 32×32 overlay ('.' = transparent). */
+  /** 32×32 overlay ('.' = transparent, ERASE = clears the body pixel under it). */
   grid: string[];
 }
 
@@ -215,9 +189,10 @@ function buildPieces(id: AvatarId): Piece[] {
       [...row]
         .map((ch, x) => {
           const inside = p.rects.some(([x0, y0, x1, y1]) => x >= x0 && x <= x1 && y >= y0 && y <= y1);
-          if (!inside || taken.has(`${x},${y}`) || ch === '.' || ch === body[y][x]) return '.';
+          if (!inside || taken.has(`${x},${y}`) || ch === body[y][x]) return '.';
           taken.add(`${x},${y}`);
-          return ch;
+          // the classic sprite is empty here but the body isn't (hair wider than the helmet): the piece clears it
+          return ch === '.' ? ERASE : ch;
         })
         .join(''),
     );
@@ -245,7 +220,7 @@ export function visibleBaseLayers(character: AvatarId, equippedItems: (string | 
 /** The hat/accessory ids of a look that are drawn at `at` (0041: out-of-window seasonal items are not). null = any date. */
 export function drawnItems(look: Look | undefined, at: Date | number | null = Date.now()): string[] {
   const l = at === null ? look : wearableLook(look, at);
-  return [l?.hat, l?.accessory].filter((x): x is string => !!x);
+  return [l?.hat, ...accessoriesOf(l?.accessory)].filter((x): x is string => !!x);
 }
 
 const cache = new Map<string, string[]>();
@@ -257,7 +232,7 @@ export function characterGrid(character: AvatarId, visible: string[]): string[] 
     const rows = BODIES[character].map((r) => [...r]);
     for (const p of CHARACTER_PIECES[character]) {
       if (!visible.includes(p.name)) continue;
-      p.grid.forEach((row, y) => [...row].forEach((ch, x) => ch !== '.' && (rows[y][x] = ch)));
+      p.grid.forEach((row, y) => [...row].forEach((ch, x) => ch !== '.' && (rows[y][x] = ch === ERASE ? '.' : ch)));
     }
     g = rows.map((r) => r.join(''));
     cache.set(key, g);

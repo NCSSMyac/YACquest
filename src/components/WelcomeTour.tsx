@@ -10,6 +10,7 @@ import type { User } from '../types';
 import { Avatar } from './Avatar';
 import { PixelGlyph, type GlyphName } from './PixelGlyph';
 import { AVATAR_NAMES, Sprite } from './Sprite';
+import { ADMIN_GUIDE_URL } from './AdminGuideLink';
 
 const GLYPH: Record<TourStep['id'], GlyphName> = { points: 'coin', checkin: 'calendar', badges: 'star', prizes: 'chest', admin: 'shield' };
 const TIER_GLYPH: Record<Tier, GlyphName> = { 1: 'star', 2: 'bolt', 3: 'chat' };
@@ -162,6 +163,7 @@ function StepBody({ step, user }: { step: TourStep; user: User }) {
           </div>
           <p>You’re on the YAC team! The <b>Admin</b> tab in the bottom bar has the review queue, events (QR codes, door mode, follow-ups), announcements and stats.</p>
           <p className="muted">Staff don’t compete for prizes, but you have your own Council badges and wardrobe.</p>
+          <p className="tour-guide-link">New to running YACquest? <a href={ADMIN_GUIDE_URL} target="_blank" rel="noopener">📖 Open the Admin guide<span className="sr-only"> (opens in a new tab)</span></a></p>
         </div>
       );
   }

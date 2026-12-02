@@ -113,6 +113,7 @@ import type {
 } from '../types';
 import { DEFAULT_CAMPAIGN, DEFAULT_REWARD_ITEM, DEFAULT_REWARD_MESSAGE, OUTFIT_SETS, campaignInputError, campaignSlug, genSecretWord, passValidUntil, rewardInputError } from '../lib/rewardEvents';
 import { isVerified } from '../lib/quickstart';
+import { MAX_ACCESSORIES, accessoriesOf, filterLook, firstClash, joinAccessories } from '../lib/accessories';
 import { PREAPPROVED_MAX, normEmail } from '../lib/preapproved';
 import { ANNOUNCE_DEFAULTS, ANNOUNCE_LIMITS, capReachedMessage, countsTowardCap, weekEndNewYork } from '../lib/announceSafeguards';
 import { questOpen, seriesWindowOpen } from '../lib/promo';
@@ -3389,16 +3390,14 @@ export async function equipLook(look: Look): Promise<User> {
   if (claimSeasonalFor(user.id).length) save();
   const unlocked = new Set(unlocksFor(user.id));
   const next: Look = {};
-  for (const slot of ['hat', 'accessory', 'background'] as const) {
-    const id = look[slot]?.trim();
-    if (!id) continue;
+  /** One item for one slot: the same checks as equip_look. */
+  const check = (slot: 'hat' | 'accessory' | 'background', id: string) => {
     // SERVER RULE (equip_look, 0020): staff items only for staff who unlocked them; participants don't even learn they exist.
     const staffItem = staffCosmeticById(id);
     if (staffItem && !cosmeticById(id)) {
       if (user.role === 'participant' || staffItem.slot !== slot) fail('look', 'That item doesn’t fit there.');
       if (!staffUnlocksFor(user.id).includes(id)) fail('locked', `You haven’t unlocked the ${staffItem.name} yet.`);
-      next[slot] = id;
-      continue;
+      return;
     }
     const item = cosmeticById(id);
     if (!item || item.slot !== slot) fail('look', 'That item doesn’t fit there.');
@@ -3406,8 +3405,22 @@ export async function equipLook(look: Look): Promise<User> {
     // SERVER RULE (equip_look, 0041): seasonal holiday items only while their holiday's window is open (New York).
     const h = holidayOfItem(id);
     if (h && !wearableNow(id)) fail('out_of_season', outOfSeasonMessage(h));
+  };
+  for (const slot of ['hat', 'background'] as const) {
+    const id = look[slot]?.trim();
+    if (!id) continue;
+    check(slot, id);
     next[slot] = id;
   }
+  // SERVER RULE (equip_look, 0042): several accessories, as long as no two clash (lib/accessories).
+  const accs = accessoriesOf(look.accessory);
+  if (accs.length > MAX_ACCESSORIES) fail('look', `You can wear up to ${MAX_ACCESSORIES} accessories at once.`);
+  for (const id of accs) check('accessory', id);
+  const clash = firstClash(accs);
+  const nameOf = (id: string) => cosmeticById(id)?.name ?? staffCosmeticById(id)?.name ?? id;
+  if (clash) fail('look', `${nameOf(clash[0])} and ${nameOf(clash[1])} can’t be worn together.`);
+  const acc = joinAccessories(accs);
+  if (acc) next.accessory = acc;
   // New object so React state holding the old user sees the change.
   const d = load();
   const updated: User = { ...user, look: Object.keys(next).length ? next : undefined };
@@ -3495,16 +3508,8 @@ function replaceUser(user: User, patch: Partial<User>): User {
 
 /** Take off any staff items that are no longer allowed (role change, reign ended). */
 function stripLook(user: User, keep: (id: string) => boolean): User {
-  const look = { ...(user.look ?? {}) };
-  let changed = false;
-  for (const slot of ['hat', 'accessory', 'background'] as const) {
-    const id = look[slot];
-    if (id && staffCosmeticById(id) && !keep(id)) {
-      delete look[slot];
-      changed = true;
-    }
-  }
-  return changed ? replaceUser(user, { look: Object.keys(look).length ? look : undefined }) : user;
+  const look = filterLook(user.look, (id) => !staffCosmeticById(id) || keep(id));
+  return look !== user.look ? replaceUser(user, { look: look && Object.keys(look).length ? look : undefined }) : user;
 }
 
 /** SERVER RULE (profiles role trigger, 0020): back to participant → staff looks + Golden Yak come off, reign ends. History is kept. */
@@ -4228,17 +4233,10 @@ function clearClosedSeasonalLooks(nowMs: number = Date.now()): number | null {
   let n = 0;
   d.users = d.users.map((u) => {
     if (!u.look) return u;
-    const look = { ...u.look };
-    let changed = false;
-    for (const slot of ['hat', 'accessory', 'background'] as const) {
-      if (look[slot] && holidayOfItem(look[slot]) && !wearableNow(look[slot], nowMs)) {
-        delete look[slot];
-        changed = true;
-      }
-    }
-    if (!changed) return u;
+    const look = filterLook(u.look, (id) => !holidayOfItem(id) || wearableNow(id, nowMs));
+    if (look === u.look) return u;
     n++;
-    return { ...u, look: Object.keys(look).length ? look : undefined };
+    return { ...u, look: look && Object.keys(look).length ? look : undefined };
   });
   return n;
 }
