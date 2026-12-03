@@ -29,17 +29,17 @@ const R = GRIDS.ranger;
 /** The knight without helmet, gorget or shield: a short rounded afro (dark brown, coily), the same face, a blue tunic and a free left hand. */
 const KNIGHT_BODY: string[] = [
   '...........kkkkkkkkkk...........',
-  '.........kk8988888788kk.........',
-  '........k88878898888878k........',
-  '.......k8988888788988888k.......',
-  '......k787889888887889887k......',
-  '.....k98888878898888878897k.....',
-  '.....k78898888878898888877k.....',
-  '.....k78878898888878898887k.....',
-  '.....k98888878898888878897k.....',
-  '.....k78787878787878787878k.....',
-  '.....k787mmmmmmmmmmmmmm878k.....',
-  '......k87mmwkmmmmmmwkmm87k......',
+  '.........kkβγβββββαββkk.........',
+  '........kβββαββγβββββαβk........',
+  '.......kβγβββββαββγβββββk.......',
+  '......kαβαββγβββββαββγββαk......',
+  '.....kγβββββαββγβββββαββγαk.....',
+  '.....kαββγβββββαββγβββββααk.....',
+  '.....kαββαββγβββββαββγβββαk.....',
+  '.....kγβββββαββγβββββαββγαk.....',
+  '.....kαβαβαβαβαβαβαβαβαβαβk.....',
+  '.....kαβαmmmmmmmmmmmmmmβαβk.....',
+  '......kβαmmwkmmmmmmwkmmβαk......',
   '.......kmmmkkmmmmmmkkmmmk.......',
   '.......kmmmkkmmmmmmkkmmmk.......',
   '.......kmmmmmmmmmmmmmmmmk.......',
@@ -126,6 +126,88 @@ const MAGE_BODY: string[] = [
   '....kkkkkkkkkkkkkkkkkkkkkkkk....',
 ];
 
+/**
+ * Under the Cozy Holiday Hat the knight's afro is pressed down: same hair, no puff above or around the brim.
+ */
+const KNIGHT_CAPPED_BODY: string[] = [
+  '................................',
+  '................................',
+  '................................',
+  '.........kkkkkkkkkkkkkk.........',
+  '........kαββγβββββαββγβk........',
+  '.......kββββαββγβββββαββk.......',
+  '......kαβγβββββαββγβββββαk......',
+  '.....kαββαββγβββββαββγβββαk.....',
+  '.....kγβββββαββγβββββαββγαk.....',
+  '.....kαβαβαβαβαβαβαβαβαβαβk.....',
+  '.....kαβαmmmmmmmmmmmmmmβαβk.....',
+  '......kβαmmwkmmmmmmwkmmβαk......',
+  '.......kmmmkkmmmmmmkkmmmk.......',
+  '.......kmmmkkmmmmmmkkmmmk.......',
+  '.......kmmmmmmmmmmmmmmmmk.......',
+  '.......kmmqqmmmmmmmmqqmmk.......',
+  '.......kmmmmmmMMMMmmmmmmk.......',
+  '........kmmmmmmmmmmmmmmk........',
+  '.......kNNNNNNkmmkNNNNNNk.......',
+  '......kNNNNNNNNkkNNNNNNNNk......',
+  '.....kNNNkNNNNNNNNNNNNNNNNk.....',
+  '.....kNNNkNNNNggggNNNNGGGGGGk...',
+  '.....kNNNkNNNNggggNNNNGGGGGGk...',
+  '.....kNNNkNNNNggggNNNNNkkkkk....',
+  '.....kmmmkNNNNggggNNNNNk........',
+  '.....kmMmkNNNNggggNNNNNk........',
+  '......kkkkNNNNggggNNNNNk........',
+  '.........kNNNNggggNNNNNk........',
+  '.........kNNNNNNNNNNNNNk........',
+  '.........knnnnkkkknnnnk.........',
+  '.........knnnnk..knnnnk.........',
+  '..........kkkk....kkkk..........',
+];
+
+/** Under the Cozy Knit Beanie the afro is tucked in: short hair the beanie covers completely, the way a beanie is worn. */
+const KNIGHT_TUCKED_BODY: string[] = [
+  '................................',
+  '................................',
+  '................................',
+  '................................',
+  '..........kkkkkkkkkkkk..........',
+  '.........kββγββββββββαk.........',
+  '........kββγγββββββββαk.........',
+  '.......kββγββββββββββααk........',
+  '.......kβββββββββββββααk........',
+  '.......kβββmβββββmβββααk........',
+  '.......kmmmmmmmmmmmmmmmmk.......',
+  '.......kmmmwkmmmmmmwkmmmk.......',
+  '.......kmmmkkmmmmmmkkmmmk.......',
+  '.......kmmmkkmmmmmmkkmmmk.......',
+  '.......kmmmmmmmmmmmmmmmmk.......',
+  '.......kmmqqmmmmmmmmqqmmk.......',
+  '.......kmmmmmmMMMMmmmmmmk.......',
+  '........kmmmmmmmmmmmmmmk........',
+  '.......kNNNNNNkmmkNNNNNNk.......',
+  '......kNNNNNNNNkkNNNNNNNNk......',
+  '.....kNNNkNNNNNNNNNNNNNNNNk.....',
+  '.....kNNNkNNNNggggNNNNGGGGGGk...',
+  '.....kNNNkNNNNggggNNNNGGGGGGk...',
+  '.....kNNNkNNNNggggNNNNNkkkkk....',
+  '.....kmmmkNNNNggggNNNNNk........',
+  '.....kmMmkNNNNggggNNNNNk........',
+  '......kkkkNNNNggggNNNNNk........',
+  '.........kNNNNggggNNNNNk........',
+  '.........kNNNNNNNNNNNNNk........',
+  '.........knnnnkkkknnnnk.........',
+  '.........knnnnk..knnnnk.........',
+  '..........kkkk....kkkk..........',
+]
+
+/**
+ * Hat → the body to draw under it, where it differs from BODIES (hats not listed sit on the normal hair, e.g. the
+ * party hat, crowns and the New Year’s Party Hat perch on top of the afro).
+ */
+export const HAT_BODIES: Partial<Record<AvatarId, Record<string, string[]>>> = {
+  knight: { holiday_hat: KNIGHT_CAPPED_BODY, cozy_beanie: KNIGHT_TUCKED_BODY },
+};
+
 export const BODIES: Record<AvatarId, string[]> = {
   yak: YAK_BODY,
   golden_yak: goldenYak(YAK_BODY, false),
@@ -171,7 +253,7 @@ export const CHARACTER_PIECE_DEFS: Record<AvatarId, PieceDef[]> = {
 };
 
 /** In a piece grid: "this pixel is empty when the piece is on" (it hides body pixels outside the classic outline). */
-export const ERASE = '_';
+export const ERASE = '∅';
 
 export interface Piece {
   name: string;
@@ -224,12 +306,13 @@ export function drawnItems(look: Look | undefined, at: Date | number | null = Da
 }
 
 const cache = new Map<string, string[]>();
-/** The character's body with the given pieces painted on, as one 32×32 grid (cached). */
-export function characterGrid(character: AvatarId, visible: string[]): string[] {
-  const key = `${character}|${visible.join(',')}`;
+/** The character's body with the given pieces painted on, as one 32×32 grid (cached). `hat`: the drawn hat (some press or tuck the hair: HAT_BODIES). */
+export function characterGrid(character: AvatarId, visible: string[], hat?: string): string[] {
+  const special = hat ? HAT_BODIES[character]?.[hat] : undefined;
+  const key = `${character}|${visible.join(',')}|${special ? hat : ''}`;
   let g = cache.get(key);
   if (!g) {
-    const rows = BODIES[character].map((r) => [...r]);
+    const rows = (special ?? BODIES[character]).map((r) => [...r]);
     for (const p of CHARACTER_PIECES[character]) {
       if (!visible.includes(p.name)) continue;
       p.grid.forEach((row, y) => [...row].forEach((ch, x) => ch !== '.' && (rows[y][x] = ch === ERASE ? '.' : ch)));

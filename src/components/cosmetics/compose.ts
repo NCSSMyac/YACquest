@@ -9,7 +9,7 @@
 import { CAMPUSES, type CampusId } from '../../config';
 import type { AvatarId, Look } from '../../types';
 import { GRIDS, PALETTE } from '../Sprite';
-import { ACCESSORY_ART, EXTRA_PALETTE, HAT_ANCHOR, HAT_ART, NECK_ANCHOR, SPARKLES, nudge } from './art';
+import { ACCESSORY_ART, EXTRA_PALETTE, HAT_ANCHOR, HAT_ART, HAT_FIT, NECK_ANCHOR, SPARKLES, nudge } from './art';
 import { REGION_Z, characterGrid, drawnItems, itemRegions, visibleBaseLayers } from './pieces';
 import { FRAME, backgroundGrid, backgroundVec, campusPalette } from './backgrounds';
 import { drawVec, type VecArt } from './vector';
@@ -27,6 +27,8 @@ export interface Layer {
   twinkle?: number;
   /** 0034: draw this vector art (same units, top-left at x/y) instead of `grid`; `grid` is the pixel fallback. */
   vec?: VecArt;
+  /** Vector layers only: stretch the art by [sx, sy] (HAT_FIT). */
+  vs?: [number, number];
   /** The character layer: the built-in pieces drawn in it (pieces.ts). */
   pieces?: string[];
   /** A wardrobe item's layer: its id. */
@@ -63,7 +65,7 @@ export function composeLayers(id: AvatarId, lookIn?: Look, at: Date | number | n
   const drawnAccs = accs.filter(isDrawn);
   // only items that are really drawn here can replace a built-in piece (look is already wearable at `at`)
   const pieces = visibleBaseLayers(char, drawnItems({ hat: hat ? look!.hat : undefined, accessory: joinAccessories(drawnAccs) }, null));
-  layers.push({ grid: characterGrid(char, pieces), x: 0, y: 0, pieces });
+  layers.push({ grid: characterGrid(char, pieces, hat ? look!.hat : undefined), x: 0, y: 0, pieces });
 
   const items: (Layer & { z: number })[] = [];
   const z = (item: string) => Math.max(0.5, ...itemRegions(item).map((r) => REGION_Z[r]));
@@ -102,9 +104,16 @@ export function composeLayers(id: AvatarId, lookIn?: Look, at: Date | number | n
   if (hat && look?.hat) {
     const a = HAT_ANCHOR[char];
     const n = nudge(char, look.hat);
-    // vector hats center exactly on the anchor column (x + 0.5 = middle of that pixel)
-    const x = hat.vec ? a.x + 0.5 - hat.vec.w / 2 : a.x - Math.floor(width(hat.grid) / 2);
-    items.push({ grid: hat.grid, x: x + (n.x ?? 0), y: a.y - artH(hat) + 1 + (hat.sink ?? 0) + (n.y ?? 0), vec: hat.vec, item: look.hat, z: z(look.hat) });
+    // vector hats center exactly on the anchor column (x + 0.5 = middle of that pixel); HAT_FIT scales + seats a few
+    const fit = hat.vec ? HAT_FIT[char]?.[look.hat] : undefined;
+    if (fit && hat.vec) {
+      const w = hat.vec.w * fit.sx;
+      const h = hat.vec.h * fit.sy;
+      items.push({ grid: hat.grid, x: a.x + 0.5 - w / 2, y: fit.bottom - h, vec: hat.vec, vs: [fit.sx, fit.sy], item: look.hat, z: z(look.hat) });
+    } else {
+      const x = hat.vec ? a.x + 0.5 - hat.vec.w / 2 : a.x - Math.floor(width(hat.grid) / 2);
+      items.push({ grid: hat.grid, x: x + (n.x ?? 0), y: a.y - artH(hat) + 1 + (hat.sink ?? 0) + (n.y ?? 0), vec: hat.vec, item: look.hat, z: z(look.hat) });
+    }
   }
   // back to front; sort is stable, so equal z keeps the order above
   items.sort((p, q) => p.z - q.z);
@@ -141,7 +150,7 @@ export function drawLayers(ctx: CanvasRenderingContext2D, layers: Layer[], palet
     const ox = x + (l.x - FRAME.x) * scale;
     const oy = y + (l.y - FRAME.y) * scale;
     if (l.vec) {
-      drawVec(ctx, l.vec, ox, oy, scale);
+      drawVec(ctx, l.vec, ox, oy, scale, l.vs);
       continue;
     }
     l.grid.forEach((row, dy) =>

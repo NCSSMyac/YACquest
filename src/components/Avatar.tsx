@@ -66,7 +66,7 @@ export function Avatar({
     <svg viewBox={`${FRAME.x} ${FRAME.y} ${FRAME.w} ${FRAME.h}`} width={size} height={size} className={className} shapeRendering="crispEdges" role={label ? 'img' : undefined} aria-label={label || undefined} aria-hidden={label ? undefined : true}>
       {layers.map((l, i) =>
         l.vec ? (
-          <g key={i} transform={`translate(${l.x} ${l.y})`}>{vecPaths(l.vec, `l${i}`)}</g>
+          <g key={i} transform={`translate(${l.x} ${l.y})${l.vs ? ` scale(${l.vs[0]} ${l.vs[1]})` : ''}`}>{vecPaths(l.vec, `l${i}`)}</g>
         ) : l.twinkle !== undefined ? (
           <g key={i} style={twinkleStyle(l.twinkle)}>{gridRects(l.grid, palette, l.x, l.y, `l${i}`)}</g>
         ) : (

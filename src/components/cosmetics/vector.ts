@@ -78,10 +78,10 @@ export function mapColors(art: VecArt, f: (hex: string) => string): VecArt {
 }
 
 /** Paints a VecArt on a canvas with its top-left at (x, y) and `scale` px per art unit. */
-export function drawVec(ctx: CanvasRenderingContext2D, art: VecArt, x: number, y: number, scale: number) {
+export function drawVec(ctx: CanvasRenderingContext2D, art: VecArt, x: number, y: number, scale: number, stretch?: [number, number]) {
   ctx.save();
   ctx.translate(x, y);
-  ctx.scale(scale, scale);
+  ctx.scale(scale * (stretch?.[0] ?? 1), scale * (stretch?.[1] ?? 1));
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
   for (const s of art.shapes) {

@@ -230,6 +230,18 @@ const NUDGE: Partial<Record<AvatarId, Record<string, { x?: number; y?: number }>
   ranger: { latte_aplus: { x: -1, y: -1 }, cozy_beanie: { y: 1 }, new_year_hat: { y: 1 }, holiday_hat: { y: 1 } },
 };
 
+/**
+ * Per character × hat: draw the vector hat scaled (sx, sy) with its bottom edge on row `bottom`, centered on the
+ * hat anchor. For the knight's afro: the New Year’s Party Hat perches on top like the party hat, and the Cozy Knit
+ * Beanie is pulled down over the whole head (wide enough to cover it).
+ */
+export const HAT_FIT: Partial<Record<AvatarId, Record<string, { sx: number; sy: number; bottom: number }>>> = {
+  knight: {
+    new_year_hat: { sx: 0.76, sy: 0.76, bottom: 6.7 },
+    cozy_beanie: { sx: 1.3, sy: 1.05, bottom: 10.5 },
+  },
+};
+
 export function nudge(id: AvatarId, item: string) {
   return NUDGE[id]?.[item] ?? {};
 }

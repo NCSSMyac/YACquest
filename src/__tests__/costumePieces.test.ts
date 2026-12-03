@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { GRIDS } from '../components/Sprite';
+import { GRIDS, PALETTE } from '../components/Sprite';
+import { CAMPUSES } from '../config';
 import { ACCESSORY_ART, HAT_ART } from '../components/cosmetics/art';
 import { STAFF_ACCESSORY_ART, STAFF_HAT_ART } from '../components/cosmetics/staffArt';
-import { composeLayers } from '../components/cosmetics/compose';
+import { composeLayers, paletteFor } from '../components/cosmetics/compose';
 import {
-  BODIES, CHARACTER_PIECES, ITEM_REGIONS, REGION_Z, characterGrid, drawnItems, itemRegions, visibleBaseLayers,
+  BODIES, HAT_BODIES, CHARACTER_PIECES, ITEM_REGIONS, REGION_Z, characterGrid, drawnItems, itemRegions, visibleBaseLayers,
 } from '../components/cosmetics/pieces';
 import type { AvatarId } from '../types';
 
@@ -111,5 +112,35 @@ describe('composeLayers: no item drawn together with the piece it replaces', () 
       const hat = composeLayers(c, { hat: 'crown' }, null).find((l) => l.item === 'crown')!;
       expect(hat.y + hat.grid.length - 1, c).toBeGreaterThanOrEqual(top + 1);
     }
+  });
+
+  it('every character color (bodies, hair, pieces) draws the same in every renderer: no wardrobe or campus color overrides it', () => {
+    const used = new Set([...Object.values(GRIDS), ...Object.values(BODIES), ...Object.values(HAT_BODIES).flatMap((m) => Object.values(m!)), ...Object.values(CHARACTER_PIECES).flatMap((ps) => ps.map((p) => p.grid))].flat().join(''));
+    used.delete('.');
+    used.delete('∅'); // ERASE marker, never drawn
+    for (const campus of [undefined, ...CAMPUSES.map((c) => c.id)]) {
+      const pal = paletteFor(campus);
+      for (const ch of used) expect(pal[ch], `${ch} (${campus ?? 'no campus'})`).toBe(PALETTE[ch]);
+    }
+  });
+
+  it('knight afro: the beanie tucks it in, the holiday hat presses it down, other hats perch on the full afro', () => {
+    const grid = (hat: string) => composeLayers('knight', { hat }, null)[0].grid;
+    const hatLayer = (hat: string) => composeLayers('knight', { hat }, null).find((l) => l.item === hat)!;
+    expect(grid('cozy_beanie')).toEqual(characterGrid('knight', ['gorget', 'shield'], 'cozy_beanie'));
+    expect(grid('cozy_beanie').slice(0, 4).join('').replace(/\./g, '')).toBe(''); // tucked: nothing above the head
+    expect(grid('cozy_beanie').slice(10, 12).join('')).not.toMatch(/[αβγ]/); // no hair beside the eyes
+    expect(grid('holiday_hat').slice(0, 12)).toEqual(HAT_BODIES.knight!.holiday_hat.slice(0, 12));
+    for (const h of ['new_year_hat', 'party_hat', 'crown']) expect(grid(h).slice(0, 12), h).toEqual(BODIES.knight.slice(0, 12)); // full afro
+    // the beanie is stretched wide enough to cover the head (cols 7–24); the New Year's hat is shrunk to perch on top
+    const beanie = hatLayer('cozy_beanie');
+    expect(beanie.vs![0] * beanie.vec!.w).toBeGreaterThanOrEqual(18);
+    expect(beanie.x).toBeLessThanOrEqual(7.5);
+    expect(beanie.x + beanie.vs![0] * beanie.vec!.w).toBeGreaterThanOrEqual(24.5);
+    const ny = hatLayer('new_year_hat');
+    expect(ny.y).toBeGreaterThanOrEqual(-4); // the star stays inside the frame
+    expect(ny.y + ny.vs![1] * ny.vec!.h).toBeLessThanOrEqual(7); // sits on top of the afro, well above the eyes
+    // under any hat the face and body never change
+    for (const m of Object.values(HAT_BODIES.knight!)) m.forEach((r, y) => { if (y >= 12) expect(r).toBe(BODIES.knight[y]); });
   });
 });
